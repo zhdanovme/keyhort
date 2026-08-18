@@ -1,0 +1,75 @@
+.audit-panel {
+  grid-column: 1 / -1;
+}
+.audit-table-wrap {
+  margin-top: 1.2rem;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+}
+.audit-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 860px;
+  text-align: left;
+}
+.audit-table-wrap th,
+.audit-table-wrap td {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.audit-table-wrap th {
+  color: var(--muted);
+  background: #0b0e0b;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.audit-table-wrap td {
+  font-size: 0.8rem;
+}
+.audit-table-wrap tbody tr:last-child td {
+  border-bottom: 0;
+}
+.audit-table-wrap td small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--muted);
+}
+.audit-table-wrap time {
+  white-space: nowrap;
+  color: var(--muted);
+}
+.audit-result {
+  display: inline-block;
+  padding: 0.2rem 0.42rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: "SFMono-Regular", Consolas, ui-monospace, monospace;
+  font-size: 0.72rem;
+}
+.audit-result--allowed {
+  color: var(--lime);
+  border-color: #69813a;
+}
+.audit-result--denied,
+.audit-result--not_found,
+.audit-result--invalid_reason,
+.audit-result--invalid_signature {
+  color: var(--red);
+  border-color: #713b35;
+}
+
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .secret-main {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+  .local-badge {
+    display: none;
+  }
+}

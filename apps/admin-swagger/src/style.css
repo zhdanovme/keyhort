@@ -1,0 +1,46 @@
+:root {
+  color: #e5e7eb;
+  background: #0b1020;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+.guide {
+  margin: 24px auto 8px;
+  max-width: 920px;
+  padding: 24px 28px;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  background: #111827;
+  line-height: 1.55;
+}
+
+.guide h1 {
+  margin: 0 0 12px;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: #7dd3fc;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.guide code {
+  color: #bae6fd;
+}
+
+.warning {
+  padding: 12px 14px;
+  border-left: 3px solid #fb7185;
+  background: #2a1420;
+}
+
+#swagger-ui {
+  background: #fff;
+}

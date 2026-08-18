@@ -1,0 +1,21 @@
+{
+  "name": "@keyhort/vault",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "keyhort-vault": "./bin.mjs"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node ../../scripts/make-executable.mjs dist/main.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@keyhort/admin-core": "*",
+    "@keyhort/vault-api": "*"
+  },
+  "devDependencies": {
+    "@keyhort/client": "*",
+    "@types/node": "^24.0.0"
+  }
+}

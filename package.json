@@ -1,0 +1,41 @@
+{
+  "name": "keyhort-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/admin-web",
+    "apps/admin-mcp",
+    "apps/admin-swagger",
+    "apps/vault",
+    "apps/client-mcp",
+    "apps/client-inject-env",
+  ],
+  "scripts": {
+    "generate": "npm run generate --workspace @keyhort/vault-api",
+    "clean": "node scripts/clean.mjs",
+    "build": "npm run generate && npm run build --workspace @keyhort/vault-api && npm run build --workspace @keyhort/admin-core && npm run build --workspace @keyhort/client && npm run build --workspace @keyhort/vault && npm run build --workspace @keyhort/client-inject-env && npm run build --workspace @keyhort/client-mcp && npm run build --workspace @keyhort/admin-web && npm run build --workspace @keyhort/admin-mcp && npm run build --workspace @keyhort/admin-swagger",
+    "test": "npm run test:packages && npm run test:system && npm run test:shell",
+    "test:packages": "npm run generate && npm run build --workspace @keyhort/vault-api && npm run build --workspace @keyhort/admin-core && npm run build --workspace @keyhort/client && npm run test --workspace @keyhort/admin-core && npm run test --workspace @keyhort/client && npm run test --workspace @keyhort/vault && npm run test --workspace @keyhort/client-inject-env && npm run test --workspace @keyhort/client-mcp && npm run test --workspace @keyhort/admin-web && npm run test --workspace @keyhort/admin-mcp",
+    "test:system": "npm run build && npm run check:tests && npm run test:system:run && npm run test:browser:run",
+    "test:system:run": "vitest run --config tests/vitest.config.ts",
+    "test:browser": "npm run build && npm run test:browser:run",
+    "test:browser:run": "playwright test --config tests/playwright.config.ts",
+    "test:shell": "bash tests/shell/getkey_test.sh && bash tests/shell/admin_mcp_integration.sh",
+    "bundle:mcp": "npm run bundle --prefix apps/mcp-dist",
+    "format": "prettier --write \"{apps,packages,tests,scripts}/**/*.{ts,vue,css,json,mjs,html}\" \"*.json\"",
+    "format:check": "prettier --check \"{apps,packages,tests,scripts}/**/*.{ts,vue,css,json,mjs,html}\" \"*.json\"",
+    "check:tests": "tsc -p tests/tsconfig.json",
+    "check:generated": "npm run generate --workspace @keyhort/vault-api -- --check"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.55.1",
+    "esbuild": "^0.28.0",
+    "openapi-typescript": "^7.9.1",
+    "prettier": "^3.6.2",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4",
+    "yaml": "2.9.0"
+  }
+}

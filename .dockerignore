@@ -1,0 +1,16 @@
+.git
+.dev-tasks
+node_modules
+**/node_modules
+dist
+**/dist
+data
+**/data
+tmp
+coverage
+.test-results
+test-results
+playwright-report
+.env
+.env.*
+*.log

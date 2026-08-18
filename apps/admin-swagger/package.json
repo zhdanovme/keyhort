@@ -1,0 +1,16 @@
+{
+  "name": "@keyhort/admin-swagger",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "swagger-ui-dist": "^5.32.13"
+  },
+  "devDependencies": {
+    "vite": "^7.1.0"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@keyhort/client-mcp",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "keyhort-client-mcp": "./bin.mjs"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node ../../scripts/make-executable.mjs dist/main.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@keyhort/client": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0"
+  }
+}

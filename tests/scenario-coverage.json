@@ -1,0 +1,256 @@
+{
+  "catalog": "docs/specs/e2e-test-scenarios.md",
+  "reviewed_at": "2026-08-16",
+  "definitions": {
+    "covered": "All acceptance criteria for the scenario are automated at the required public boundary.",
+    "partial": "Useful automated evidence exists, but at least one acceptance criterion, adapter, or required boundary is missing.",
+    "missing": "No direct automated evidence currently proves the scenario."
+  },
+  "covered": [
+    {
+      "ids": ["OBS-03"],
+      "evidence": ["tests/integration/vault-system.test.ts"]
+    },
+    {
+      "ids": ["PEN-03"],
+      "evidence": ["tests/integration/agent-save-cli.test.ts"]
+    },
+    {
+      "ids": ["PAR-01", "PAR-02", "BR-02"],
+      "evidence": ["tests/e2e/admin-browser-parity.spec.ts"]
+    },
+    {
+      "ids": ["DOC-01"],
+      "evidence": [
+        "tests/contract/openapi-contract.test.ts",
+        "tests/e2e/admin-browser-parity.spec.ts",
+        "tests/integration/vault-system.test.ts"
+      ]
+    }
+  ],
+  "partial": [
+    {
+      "ids": ["RUN-01"],
+      "evidence": ["tests/shell/admin_mcp_integration.sh"],
+      "gap": "Clean packed install, all bins, and Browser artifact startup are not exercised together."
+    },
+    {
+      "ids": ["RUN-02", "RES-01"],
+      "evidence": ["tests/integration/vault-system.test.ts"],
+      "gap": "Empty-before-bootstrap restart and the full Browser/Admin-MCP/inject-env client matrix remain."
+    },
+    {
+      "ids": ["ADM-01", "ADM-02"],
+      "evidence": [
+        "tests/ui/admin-web/App.test.ts",
+        "tests/shell/admin_mcp_integration.sh"
+      ],
+      "gap": "The Browser evidence is jsdom rather than a production real-browser flow."
+    },
+    {
+      "ids": ["ADM-03"],
+      "evidence": [
+        "apps/vault/src/storage.test.ts",
+        "tests/integration/admin-lifecycle.test.ts"
+      ],
+      "gap": "The race uses two admin-core sessions rather than both production admin adapters."
+    },
+    {
+      "ids": ["ADM-04", "ADM-05", "ADM-06", "ADM-08"],
+      "evidence": [
+        "packages/admin-core/src/session.test.ts",
+        "tests/ui/admin-web/App.test.ts",
+        "tests/integration/admin-lifecycle.test.ts"
+      ],
+      "gap": "Wrong-master, process/page lifetime, and two-live-adapter checks are incomplete."
+    },
+    {
+      "ids": ["ADM-07", "ID-03"],
+      "evidence": ["tests/integration/admin-failures.test.ts"],
+      "gap": "Production Vault failures are covered through admin-core; Browser and Admin-MCP error presentation still need adapter E2E."
+    },
+    {
+      "ids": ["ID-01"],
+      "evidence": [
+        "packages/admin-core/src/session.test.ts",
+        "tests/shell/admin_mcp_integration.sh"
+      ],
+      "gap": "One-time output and absence from every adapter/report surface are not fully scanned."
+    },
+    {
+      "ids": ["ID-04", "ID-06"],
+      "evidence": ["packages/admin-core/src/session.test.ts"],
+      "gap": "Real agent denial and both admin adapters are not covered."
+    },
+    {
+      "ids": ["ID-02", "ID-05", "ID-07"],
+      "evidence": ["tests/integration/admin-lifecycle.test.ts"],
+      "gap": "The boundary matrix runs through admin-core, not both Browser and Admin-MCP adapters."
+    },
+    {
+      "ids": ["SEC-01", "SEC-04", "SEC-05", "SEC-06"],
+      "evidence": [
+        "packages/admin-core/src/session.test.ts",
+        "apps/vault/src/handler.test.ts"
+      ],
+      "gap": "The complete recipient/revision matrix is not exercised through both admin adapters and real agent processes."
+    },
+    {
+      "ids": ["SEC-02", "SEC-03", "SEC-07", "SEC-08"],
+      "evidence": ["tests/integration/admin-lifecycle.test.ts"],
+      "gap": "Production Vault and agent behavior are covered, but both admin adapters and every UI confirmation path remain."
+    },
+    {
+      "ids": ["SEC-09", "OBS-01"],
+      "evidence": [
+        "packages/admin-core/src/session.test.ts",
+        "tests/shell/admin_mcp_integration.sh",
+        "tests/integration/vault-system.test.ts"
+      ],
+      "gap": "No exact canary scan yet covers HTTP captures, screenshots, traces, bundles, and every log."
+    },
+    {
+      "ids": ["PEN-01", "PEN-02", "PEN-05"],
+      "evidence": [
+        "apps/vault/src/handler.test.ts",
+        "tests/integration/admin-lifecycle.test.ts"
+      ],
+      "gap": "CLI/MCP parity, admin views, and complete owner/grant assertions are incomplete."
+    },
+    {
+      "ids": ["PEN-04", "PEN-06", "PEN-07"],
+      "evidence": ["tests/integration/admin-lifecycle.test.ts"],
+      "gap": "The lifecycle is covered through production HTTP/core clients, but not through both admin adapters and executable agent CLI."
+    },
+    {
+      "ids": ["AGT-01", "AGT-07"],
+      "evidence": [
+        "apps/vault/src/handler.test.ts",
+        "tests/shell/admin_mcp_integration.sh"
+      ],
+      "gap": "Full catalog shape/order and indistinguishable no-child process behavior are not jointly covered."
+    },
+    {
+      "ids": ["AGT-02", "AGT-03"],
+      "evidence": [
+        "apps/client-inject-env/src/core.test.ts",
+        "tests/shell/admin_mcp_integration.sh"
+      ],
+      "gap": "Multi-secret production-process execution, I/O, inherited replacement, and per-retrieve audit remain incomplete."
+    },
+    {
+      "ids": ["AGT-04", "AGT-05", "AGT-11"],
+      "evidence": ["apps/client-inject-env/src/core.test.ts"],
+      "gap": "The full CLI boundary/error matrix and real non-zero/signal child behavior are missing."
+    },
+    {
+      "ids": ["AGT-06"],
+      "evidence": ["packages/client/src/index.test.ts"],
+      "gap": "All executable adapters and a valid-format wrong credential are not tested as processes."
+    },
+    {
+      "ids": ["AGT-08"],
+      "evidence": ["tests/shell/getkey_test.sh"],
+      "gap": "Only part of the invalid grammar and no real retrieve/child path are covered."
+    },
+    {
+      "ids": ["AGT-09"],
+      "evidence": ["apps/client-mcp/src/server.test.ts"],
+      "gap": "Production stdio framing, initialize instructions, save parity, and recovery corpus are incomplete."
+    },
+    {
+      "ids": ["AGT-10"],
+      "evidence": ["tests/integration/admin-lifecycle.test.ts"],
+      "gap": "A long-lived client object proves no stale cache, but CLI/MCP/inject-env processes are not all kept alive across mutations."
+    },
+    {
+      "ids": ["CON-01"],
+      "evidence": ["packages/admin-core/src/session.test.ts"],
+      "gap": "Two live Browser/Admin-MCP clients are not used."
+    },
+    {
+      "ids": ["CON-02"],
+      "evidence": ["tests/integration/admin-concurrency.test.ts"],
+      "gap": "The deterministic HTTP race uses admin-core and client libraries rather than Browser/Admin-MCP and CLI processes."
+    },
+    {
+      "ids": ["RES-02"],
+      "evidence": ["apps/vault/src/handler.test.ts"],
+      "gap": "The failure uses an in-memory audit double rather than a production process and filesystem fault."
+    },
+    {
+      "ids": ["BR-01"],
+      "evidence": ["apps/vault/src/handler.test.ts"],
+      "gap": "No real browser performs the full signed management flow."
+    },
+    {
+      "ids": ["MCP-01"],
+      "evidence": [
+        "apps/admin-mcp/src/server.test.ts",
+        "tests/shell/admin_mcp_integration.sh"
+      ],
+      "gap": "Invalid framing recovery, annotations, and two simultaneous isolated processes are incomplete."
+    },
+    {
+      "ids": ["COR-02"],
+      "evidence": ["packages/client/src/index.test.ts"],
+      "gap": "No fault proxy mutates every catalog/retrieve identity and ciphertext field before a real child launch."
+    },
+    {
+      "ids": ["COR-01"],
+      "evidence": ["tests/integration/admin-corruption.test.ts"],
+      "gap": "Ciphertext, nonce, revision, and graph corruption are covered through admin-core, but not both Browser and Admin-MCP adapters."
+    },
+    {
+      "ids": ["OBS-02"],
+      "evidence": ["tests/integration/vault-system.test.ts"],
+      "gap": "The 200-event bound and Browser audit rendering are not automated."
+    },
+    {
+      "ids": ["API-01", "API-02"],
+      "evidence": ["tests/integration/vault-agent-api.test.ts"],
+      "gap": "The signing harness still imports production crypto; full adapter participation remains for API-02."
+    },
+    {
+      "ids": ["API-03"],
+      "evidence": ["apps/vault/src/handler.test.ts"],
+      "gap": "No public recording proxy independently replays a production client request."
+    }
+  ],
+  "missing": [],
+  "next_slices": [
+    {
+      "priority": "P0",
+      "outcome": "Expand real Chromium smoke from parity canaries to the remaining Browser acceptance matrix.",
+      "ids": ["ADM-01", "ADM-02", "ADM-04", "ADM-05", "BR-01"]
+    },
+    {
+      "priority": "P1",
+      "outcome": "Prove directory durability, crash/power-loss recovery, and backup/restore on the supported filesystem matrix.",
+      "ids": ["RES-01", "RES-02"]
+    },
+    {
+      "priority": "P0",
+      "outcome": "Fault-proxy tampering and exact canary scans over every untrusted artifact.",
+      "ids": ["COR-01", "COR-02", "OBS-01"]
+    },
+    {
+      "priority": "P1",
+      "outcome": "Complete admin, secret, and pending lifecycle behavior matrices.",
+      "ids": [
+        "ADM-07",
+        "ID-02",
+        "ID-03",
+        "ID-05",
+        "ID-07",
+        "SEC-02",
+        "SEC-03",
+        "SEC-07",
+        "SEC-08",
+        "PEN-04",
+        "PEN-06",
+        "PEN-07"
+      ]
+    }
+  ]
+}

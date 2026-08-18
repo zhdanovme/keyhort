@@ -1,0 +1,17 @@
+{
+  "name": "@keyhort/vault-api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../openapi/vault.yaml -o src/schema.ts",
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  }
+}

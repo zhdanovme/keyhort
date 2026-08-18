@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Keyhort Vault API</title>
+  </head>
+  <body>
+    <aside class="guide">
+      <p class="eyebrow">Raw encrypted protocol</p>
+      <h1>Keyhort Vault API</h1>
+      <p>
+        This explorer documents the shared Vault OpenAPI contract. An unsigned
+        <code>GET /v1/state</code> can probe an empty Vault. Initialized state
+        and secret operations require Keyhort signatures over the exact method,
+        path, and body.
+      </p>
+      <ol>
+        <li>Use <strong>admin-web</strong> for interactive administration.</li>
+        <li>
+          Use <strong>keyhort-admin-mcp</strong> for full MCP administration.
+        </li>
+        <li>
+          Interactive submission is disabled. This explorer does not derive
+          keys, encrypt plaintext, or generate signatures.
+        </li>
+      </ol>
+      <p class="warning">
+        Never paste a master key, API credential, or plaintext secret into an
+        unsigned/raw request. The Vault is designed to receive only public
+        metadata, signatures, and ciphertexts.
+      </p>
+    </aside>
+    <div id="swagger-ui"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

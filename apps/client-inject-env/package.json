@@ -1,0 +1,21 @@
+{
+  "name": "@keyhort/client-inject-env",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "keyhort-client-inject-env": "./bin.mjs"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node ../../scripts/make-executable.mjs dist/main.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@keyhort/admin-core": "*",
+    "@keyhort/client": "*",
+    "smol-toml": "^1.3.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0"
+  }
+}

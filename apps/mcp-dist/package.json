@@ -1,0 +1,33 @@
+{
+  "name": "keyhort-mcp",
+  "version": "0.1.0",
+  "description": "Keyhort client and full-authority admin stdio MCP servers",
+  "type": "module",
+  "files": [
+    "dist/*.mjs"
+  ],
+  "bin": {
+    "keyhort-client-mcp": "dist/client-mcp.mjs",
+    "keyhort-admin-mcp": "dist/admin-mcp.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zhdanovme/keyhort.git"
+  },
+  "homepage": "https://github.com/zhdanovme/keyhort#readme",
+  "scripts": {
+    "bundle:client": "esbuild ../client-mcp/src/main.ts --bundle --platform=node --format=esm --target=node22 --alias:@keyhort/client=../../packages/client/src/index.ts --alias:@keyhort/admin-core=../../packages/admin-core/src/index.ts --alias:@keyhort/vault-api=../../packages/vault-api/src/index.ts --outfile=dist/client-mcp.mjs && node ../../scripts/make-executable.mjs dist/client-mcp.mjs",
+    "bundle:admin": "esbuild ../admin-mcp/src/main.ts --bundle --platform=node --format=esm --target=node22 --alias:@keyhort/admin-core=../../packages/admin-core/src/index.ts --alias:@keyhort/vault-api=../../packages/vault-api/src/index.ts --outfile=dist/admin-mcp.mjs && node ../../scripts/make-executable.mjs dist/admin-mcp.mjs",
+    "bundle": "npm run bundle:client && npm run bundle:admin",
+    "prepack": "npm run bundle"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  }
+}

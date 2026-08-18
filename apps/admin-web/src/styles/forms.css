@@ -1,0 +1,132 @@
+.rows,
+.secret-list {
+  list-style: none;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.rows li,
+.secret-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding: 0.78rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.rows code {
+  font-size: 0.73rem;
+  color: #c8cec5;
+}
+.credential {
+  margin-top: 1rem;
+  padding: 0.9rem;
+  border: 1px solid #69813a;
+  border-radius: 0.55rem;
+  background: #18200f;
+}
+.credential > code {
+  display: block;
+  margin: 0.65rem 0;
+  color: var(--lime);
+  font-size: 0.78rem;
+}
+.credential p {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.secret-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(5rem, 0.35fr) 1fr auto;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+}
+.secret-main code {
+  color: var(--lime);
+}
+.secret-main span {
+  color: #d5d9d2;
+  font-size: 0.85rem;
+}
+.secret-main small,
+.empty {
+  color: var(--muted);
+}
+.secret-form {
+  margin-top: 1.5rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+.secret-form h3 {
+  margin: 0 0 1rem;
+}
+.secret-form > label {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.8rem 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+input,
+textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  padding: 0.68rem;
+  background: #0b0e0b;
+  color: #eef1e8;
+  outline: none;
+}
+input:focus,
+textarea:focus {
+  border-color: #718943;
+  box-shadow: 0 0 0 3px #c9f26914;
+}
+textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+fieldset {
+  margin: 1rem 0;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+legend {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.check {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.35rem 0;
+}
+.check input {
+  width: auto;
+}
+.check code {
+  font-size: 0.72rem;
+}
+.actions {
+  display: flex;
+  gap: 0.6rem;
+}
+.alert {
+  margin-bottom: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #9c493e;
+  border-radius: 0.55rem;
+  color: #ffc6be;
+  background: #2b1411;
+}
+.loading {
+  padding: 5rem;
+  text-align: center;
+  color: var(--muted);
+}

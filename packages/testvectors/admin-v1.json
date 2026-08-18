@@ -1,0 +1,24 @@
+{
+  "api_credential": "keyhort1.api_AAECAwQFBgcICQoLDA0ODw.tUW5lUhkITHxoxS9PF3hAbNQpQhjsSLhvY6tRBpuEXY",
+  "api_key": "tUW5lUhkITHxoxS9PF3hAbNQpQhjsSLhvY6tRBpuEXY",
+  "api_key_id": "api_AAECAwQFBgcICQoLDA0ODw",
+  "api_public_key": "Wtkh_uFJYnjpnIgq8xuTt-m8m8AXkdQ6Luhs9xq4dPA",
+  "api_sign_seed": "9KFXoPXdMSvngDQaavzVRAGhNXW4CCfagBCarv8wdk0",
+  "master": "keyhort-master1.MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY",
+  "master_envelope": {
+    "ciphertext": "yASJOuriGo5f2SBz4Sd1jfosXpXURKIhPAFU6Mq9Md3Mz_aMr5cLoT7UviYu-rwN91a8WjXUz0UcOSCJbMtVnyJZP9dUqdfq_1Yl1CUGErYqf9pYwTMEZwfLH-Sfvt0qGFp8fudYYg7OP94jhnSpV0G0XvVA0vbjWKmgcA8_z0_XxXYA8Y4pr9EETmkBvn2bII_RcUj1-w",
+    "nonce": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYX"
+  },
+  "master_payload": {
+    "secret_id": "github",
+    "revision": 7,
+    "description": "repository token",
+    "value": "secret-value",
+    "recipients": ["api_AAECAwQFBgcICQoLDA0ODw"]
+  },
+  "master_payload_canonical": "{\"description\":\"repository token\",\"recipients\":[\"api_AAECAwQFBgcICQoLDA0ODw\"],\"revision\":7,\"secret_id\":\"github\",\"value\":\"secret-value\"}",
+  "master_public_key": "PGMyRxEW0z2OkZcmznvPaHz2a-oUzG9NznoF8xEdevY",
+  "master_sign_seed": "sdBl25aXLrh-0LjAYmj2pnoM4xYIwZT8xVNbVcPcVmY",
+  "signature": "EsNCSxLQYAHSqDxjzQoR8hJx57hmPBquHytLubvwd1yNQBnsOfWZZb4hb20zUqzy4PYk7i0Fa8qsCuiFRSyoAw",
+  "signature_body": "{\"format\":\"keyhort-state-v1\",\"revision\":0,\"api_keys\":[],\"secrets\":[]}"
+}

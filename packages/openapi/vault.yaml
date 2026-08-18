@@ -1,0 +1,534 @@
+openapi: 3.1.0
+info:
+  title: Keyhort Vault API
+  version: 1.0.0
+  description: |
+    Encrypted storage protocol used by Keyhort admin and agent clients.
+    Secret values, descriptions, master keys, and API credentials are encrypted
+    or retained locally before any request reaches this API.
+
+    Browser clients use configured-origin CORS preflight; CORS is not authorization,
+    and signed requests still cover the exact method, canonical path, and body.
+    The first signed empty-state PUT bootstraps the immutable master public key.
+    Later state writes use revision CAS and byte-identical retries are idempotent.
+    An allowed value retrieval is returned only after its audit event is persisted.
+    Generic API explorers do not derive credentials, encrypt payloads, or sign calls.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local development Vault
+tags:
+  - name: master
+    description: Master-signed encrypted snapshot operations.
+  - name: agent
+    description: API-identity-signed recipient ciphertext operations.
+paths:
+  /v1/state:
+    get:
+      operationId: getState
+      tags: [master]
+      summary: Probe or read the encrypted Vault snapshot
+      description: |
+        An empty Vault accepts an unsigned probe. An initialized Vault requires
+        a master signature over an empty request body.
+      parameters:
+        - $ref: "#/components/parameters/Actor"
+        - $ref: "#/components/parameters/Signature"
+      responses:
+        "200":
+          description: Empty probe state or authenticated encrypted snapshot.
+          headers:
+            Keyhort-Vault-Initialized:
+              $ref: "#/components/headers/VaultInitialized"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/State"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+    put:
+      operationId: putState
+      tags: [master]
+      summary: Bootstrap or atomically replace the encrypted snapshot
+      parameters:
+        - $ref: "#/components/parameters/ActorRequired"
+        - $ref: "#/components/parameters/SignatureRequired"
+        - $ref: "#/components/parameters/MasterPublicKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/State"
+      responses:
+        "200":
+          description: Snapshot accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevisionResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+  /v1/audit:
+    get:
+      operationId: getRecentAudit
+      tags: [master]
+      summary: Read recent retrieval audit events
+      description: |
+        Returns at most 200 metadata-only retrieval events in newest-first order.
+        The response requires a master signature and never contains secret values,
+        ciphertexts, credentials, or request signatures.
+      parameters:
+        - $ref: "#/components/parameters/ActorRequired"
+        - $ref: "#/components/parameters/SignatureRequired"
+      responses:
+        "200":
+          description: Recent retrieval audit events.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/secrets:
+    get:
+      operationId: listSecrets
+      tags: [agent]
+      summary: List catalog ciphertexts granted to an API identity
+      parameters:
+        - $ref: "#/components/parameters/ActorRequired"
+        - $ref: "#/components/parameters/SignatureRequired"
+      responses:
+        "200":
+          description: Recipient catalog ciphertexts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/secrets/{secretId}:
+    parameters:
+      - $ref: "#/components/parameters/SecretId"
+      - $ref: "#/components/parameters/ActorRequired"
+      - $ref: "#/components/parameters/SignatureRequired"
+    get:
+      operationId: retrieveSecret
+      tags: [agent]
+      summary: Retrieve catalog and value ciphertexts granted to an API identity
+      parameters:
+        - $ref: "#/components/parameters/RetrieveReasonRequired"
+      responses:
+        "200":
+          description: Recipient ciphertexts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RetrieveResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: putPendingSecret
+      tags: [agent]
+      summary: Create or replace an identity-owned pending encrypted secret
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecretWriteRequest"
+      responses:
+        "200":
+          description: Pending secret accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecretWriteResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deletePendingSecret
+      tags: [agent]
+      summary: Delete an identity-owned pending encrypted secret
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecretDeleteRequest"
+      responses:
+        "200":
+          description: Pending secret deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecretWriteResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+components:
+  parameters:
+    Actor:
+      name: Keyhort-Actor
+      in: header
+      required: false
+      schema:
+        type: string
+    ActorRequired:
+      name: Keyhort-Actor
+      in: header
+      required: true
+      schema:
+        type: string
+    Signature:
+      name: Keyhort-Signature
+      in: header
+      required: false
+      schema:
+        type: string
+    SignatureRequired:
+      name: Keyhort-Signature
+      in: header
+      required: true
+      schema:
+        type: string
+    RetrieveReasonRequired:
+      name: Keyhort-Retrieve-Reason
+      in: header
+      required: true
+      description: Authenticated 1-256 byte explanation of why plaintext is needed.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 256
+    MasterPublicKey:
+      name: Keyhort-Master-Public-Key
+      in: header
+      required: false
+      description: Required exactly once while bootstrapping an empty Vault.
+      schema:
+        type: string
+    SecretId:
+      name: secretId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[a-z][a-z0-9_-]{0,63}$"
+  headers:
+    VaultInitialized:
+      description: Whether the Vault has installed its immutable master public key.
+      schema:
+        type: string
+        enum: ["true", "false"]
+  responses:
+    BadRequest:
+      description: Invalid input.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Missing or invalid identity signature.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Browser origin is not configured for direct access.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Secret or route not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: State or secret revision conflict.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    PayloadTooLarge:
+      description: Request body exceeds the configured limit.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ServiceUnavailable:
+      description: Vault is uninitialized or durable audit/storage is unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Envelope:
+      type: object
+      additionalProperties: false
+      required: [nonce, ciphertext]
+      properties:
+        nonce:
+          type: string
+        ciphertext:
+          type: string
+    APIKeyRecord:
+      type: object
+      additionalProperties: false
+      required: [api_key_id, signing_public_key]
+      properties:
+        api_key_id:
+          type: string
+        name:
+          type: string
+          pattern: "^[a-z][a-z0-9_-]{0,31}$"
+          description: Required for newly created identities; absent only on legacy records.
+        signing_public_key:
+          type: string
+    RecipientRecord:
+      type: object
+      additionalProperties: false
+      required: [api_key_id, catalog, value]
+      properties:
+        api_key_id:
+          type: string
+        catalog:
+          $ref: "#/components/schemas/Envelope"
+        value:
+          $ref: "#/components/schemas/Envelope"
+    SecretRecord:
+      type: object
+      additionalProperties: false
+      required: [secret_id, revision, master, recipients]
+      properties:
+        secret_id:
+          type: string
+          pattern: "^[a-z][a-z0-9_-]{0,63}$"
+        revision:
+          type: integer
+          minimum: 1
+        owner_api_key_id:
+          type: string
+        master:
+          oneOf:
+            - $ref: "#/components/schemas/Envelope"
+            - type: "null"
+        recipients:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipientRecord"
+    State:
+      type: object
+      additionalProperties: false
+      required: [format, revision, api_keys, secrets]
+      properties:
+        format:
+          type: string
+          const: keyhort-state-v1
+        revision:
+          type: integer
+          minimum: 0
+        api_keys:
+          type: array
+          items:
+            $ref: "#/components/schemas/APIKeyRecord"
+        secrets:
+          type: array
+          items:
+            $ref: "#/components/schemas/SecretRecord"
+    RetrievalEvent:
+      type: object
+      additionalProperties: false
+      required:
+        - timestamp
+        - request_id
+        - actor_id
+        - actor_name
+        - actor_trusted
+        - secret_id
+        - reason
+        - state_revision
+        - result
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        request_id:
+          type: string
+        actor_id:
+          type: string
+        actor_name:
+          type: string
+        actor_trusted:
+          type: boolean
+        secret_id:
+          type: string
+        reason:
+          type: string
+        state_revision:
+          type: integer
+          minimum: 0
+        secret_revision:
+          type: integer
+          minimum: 1
+        result:
+          type: string
+          enum: [allowed, denied, not_found, invalid_reason, invalid_signature]
+    AuditResponse:
+      type: object
+      additionalProperties: false
+      required: [events]
+      properties:
+        events:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/RetrievalEvent"
+    CatalogItem:
+      type: object
+      additionalProperties: false
+      required: [secret_id, secret_revision, nonce, ciphertext]
+      properties:
+        secret_id:
+          type: string
+        secret_revision:
+          type: integer
+        nonce:
+          type: string
+        ciphertext:
+          type: string
+    CatalogResponse:
+      type: object
+      additionalProperties: false
+      required: [state_revision, items]
+      properties:
+        state_revision:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogItem"
+    RetrieveResponse:
+      type: object
+      additionalProperties: false
+      required: [state_revision, secret_id, secret_revision, catalog, value]
+      properties:
+        state_revision:
+          type: integer
+        secret_id:
+          type: string
+        secret_revision:
+          type: integer
+        catalog:
+          $ref: "#/components/schemas/Envelope"
+        value:
+          $ref: "#/components/schemas/Envelope"
+    SecretWriteRequest:
+      type: object
+      additionalProperties: false
+      required: [revision, catalog, value]
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+        catalog:
+          $ref: "#/components/schemas/Envelope"
+        value:
+          $ref: "#/components/schemas/Envelope"
+    SecretDeleteRequest:
+      type: object
+      additionalProperties: false
+      required: [revision]
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+    SecretWriteResponse:
+      type: object
+      additionalProperties: false
+      required: [state_revision, secret_id, secret_revision]
+      properties:
+        state_revision:
+          type: integer
+        secret_id:
+          type: string
+        secret_revision:
+          type: integer
+    RevisionResponse:
+      type: object
+      additionalProperties: false
+      required: [revision]
+      properties:
+        revision:
+          type: integer
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: string
