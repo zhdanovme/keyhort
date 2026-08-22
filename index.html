@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Keyhort stores encrypted keys centrally, grants each agent scoped access, injects secrets into selected processes, and audits every retrieval."
+    />
+    <meta name="theme-color" content="#14264a" />
+    <title>Keyhort — centralized keys for AI agents</title>
+    <style>
+      @font-face {
+        font-family: Manrope;
+        src: url("./assets/fonts/Manrope-Variable.ttf") format("truetype");
+        font-weight: 200 800;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "IBM Plex Mono";
+        src: url("./assets/fonts/IBMPlexMono-Regular.ttf") format("truetype");
+        font-weight: 400;
+        font-display: swap;
+      }
+      :root {
+        --canvas: #f1f5fa;
+        --surface: #fcfdfe;
+        --ink: #111827;
+        --muted: #566477;
+        --line: #bcc8d8;
+        --core: #14264a;
+        --core-ink: #f0f7ff;
+        --signal: #43d9ff;
+        --signal-ink: #071a2d;
+        --risk: #e5475c;
+        --code: #0b1a33;
+        --mono: "IBM Plex Mono", monospace;
+        --sans: Manrope, sans-serif;
+        --shell: min(1180px, calc(100vw - 48px));
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 88px;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--canvas);
+        font: 16px/1.55 var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      ::selection {
+        color: var(--signal-ink);
+        background: var(--signal);
+      }
+      :focus-visible {
+        outline: 3px solid var(--risk);
+        outline-offset: 4px;
+      }
+      a {
+        color: inherit;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.24em;
+      }
+      button,
+      a {
+        -webkit-tap-highlight-color: transparent;
+      }
+      code,
+      pre {
+        font-family: var(--mono);
+      }
+      .shell {
+        width: var(--shell);
+        margin-inline: auto;
+      }
+      .skip {
+        position: fixed;
+        z-index: 100;
+        top: 12px;
+        left: 12px;
+        padding: 10px 14px;
+        color: var(--core-ink);
+        background: var(--core);
+        transform: translateY(-160%);
+      }
+      .skip:focus {
+        transform: none;
+      }
+      header {
+        position: sticky;
+        z-index: 30;
+        top: 0;
+        border-bottom: 1px solid
+          color-mix(in srgb, var(--line) 76%, transparent);
+        background: color-mix(in srgb, var(--canvas) 94%, transparent);
+        backdrop-filter: blur(14px);
+      }
+      nav {
+        display: flex;
+        min-height: 72px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 11px;
+        font-weight: 800;
+        text-decoration: none;
+        letter-spacing: -0.025em;
+      }
+      .mark {
+        display: grid;
+        width: 28px;
+        height: 28px;
+        place-items: center;
+        color: var(--signal);
+        border-radius: 50% 50% 50% 7px;
+        background: var(--core);
+      }
+      .mark svg {
+        width: 15px;
+      }
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        font-size: 0.88rem;
+        font-weight: 700;
+      }
+      .nav-links > a:not(.button) {
+        text-decoration: none;
+      }
+      .nav-links > a:not(.button):hover {
+        text-decoration: underline;
+      }
+      .button {
+        display: inline-flex;
+        min-height: 48px;
+        align-items: center;
+        justify-content: center;
+        padding: 11px 17px;
+        border: 1px solid var(--ink);
+        border-radius: 10px;
+        font: 800 0.9rem/1 var(--sans);
+        text-decoration: none;
+        transition:
+          transform 180ms ease,
+          box-shadow 180ms ease;
+      }
+      .button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgb(17 24 39/14%);
+      }
+      .primary {
+        color: var(--signal-ink);
+        background: var(--signal);
+      }
+      .hero {
+        display: grid;
+        min-height: calc(100svh - 72px);
+        align-items: center;
+        padding-block: clamp(70px, 10vw, 128px);
+      }
+      .hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(390px, 0.95fr);
+        align-items: center;
+        gap: clamp(50px, 7vw, 100px);
+      }
+      .hero-grid > * {
+        min-width: 0;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+      h1 {
+        max-width: 10.7ch;
+        margin-bottom: 28px;
+        font-size: clamp(3.6rem, 7.25vw, 6rem);
+        font-weight: 780;
+        line-height: 0.98;
+        letter-spacing: -0.04em;
+        text-wrap: balance;
+      }
+      .lead {
+        max-width: 62ch;
+        margin-bottom: 32px;
+        color: var(--muted);
+        font-size: clamp(1.05rem, 1.8vw, 1.28rem);
+      }
+      .core-list {
+        display: grid;
+        margin: 28px 0 30px;
+        padding: 0;
+        border-top: 1px solid var(--ink);
+        list-style: none;
+      }
+      .core-list li {
+        display: grid;
+        grid-template-columns: 30px 1fr;
+        gap: 12px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .core-list b {
+        display: block;
+        margin-bottom: 3px;
+        line-height: 1.25;
+      }
+      .core-list p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.86rem;
+        line-height: 1.45;
+      }
+      .core-index {
+        padding-top: 3px;
+        font: 0.68rem/1 var(--mono);
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .handoff {
+        position: relative;
+        overflow: hidden;
+        min-height: 610px;
+        padding: 25px;
+        color: var(--core-ink);
+        border-radius: 14px;
+        background: var(--core);
+        box-shadow: 0 28px 65px rgb(17 24 39/20%);
+      }
+      .handoff::before {
+        position: absolute;
+        inset: 0;
+        opacity: 0.12;
+        background-image: linear-gradient(
+          90deg,
+          transparent 0,
+          transparent calc(100% - 1px),
+          var(--core-ink) calc(100% - 1px)
+        );
+        background-size: 72px 100%;
+        content: "";
+      }
+      .handoff-head,
+      .handoff-foot {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        font: 0.7rem/1.4 var(--mono);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--signal);
+        box-shadow: 0 0 0 6px rgb(67 217 255/12%);
+      }
+      .terminal {
+        position: relative;
+        margin: 34px 0 28px;
+        padding: 21px;
+        border: 1px solid rgb(240 247 255/26%);
+        border-radius: 11px;
+        background: rgb(7 20 43/76%);
+      }
+      .terminal-label {
+        margin-bottom: 17px;
+        color: rgb(240 247 255/62%);
+        font: 0.68rem/1.4 var(--mono);
+        text-transform: uppercase;
+      }
+      .terminal pre {
+        overflow: auto;
+        margin: 0;
+        color: var(--core-ink);
+        font-size: clamp(0.76rem, 1.22vw, 0.9rem);
+        line-height: 1.8;
+        white-space: pre-wrap;
+      }
+      .accent {
+        color: var(--signal);
+      }
+      .copy {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        min-width: 68px;
+        min-height: 44px;
+        padding: 9px 12px;
+        color: var(--core-ink);
+        border: 1px solid rgb(240 247 255/34%);
+        border-radius: 7px;
+        background: transparent;
+        font: 0.66rem/1 var(--mono);
+        cursor: pointer;
+      }
+      .copy:hover {
+        border-color: var(--signal);
+      }
+      .rail {
+        position: relative;
+        display: grid;
+        padding-left: 29px;
+      }
+      .rail::before {
+        position: absolute;
+        top: 14px;
+        bottom: 14px;
+        left: 8px;
+        width: 1px;
+        background: rgb(240 247 255/30%);
+        content: "";
+      }
+      .pulse {
+        position: absolute;
+        z-index: 2;
+        top: 8px;
+        left: 5px;
+        width: 7px;
+        height: 36px;
+        border-radius: 10px;
+        background: var(--signal);
+        animation: handoff 4.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+      }
+      .rail-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 108px 1fr auto;
+        align-items: baseline;
+        gap: 12px;
+        padding: 15px 0;
+        border-bottom: 1px solid rgb(240 247 255/16%);
+      }
+      .rail-row:last-child {
+        border: 0;
+      }
+      .rail-row::before {
+        position: absolute;
+        top: 24px;
+        left: -25px;
+        width: 9px;
+        height: 9px;
+        border: 2px solid var(--core);
+        border-radius: 50%;
+        background: var(--signal);
+        box-shadow: 0 0 0 1px var(--signal);
+        content: "";
+      }
+      .actor,
+      .result {
+        font: 0.65rem/1.4 var(--mono);
+        text-transform: uppercase;
+      }
+      .actor {
+        color: rgb(240 247 255/60%);
+      }
+      .action {
+        font-size: 0.83rem;
+        font-weight: 700;
+      }
+      .result {
+        color: var(--signal);
+      }
+      .handoff-foot {
+        padding-top: 17px;
+        color: rgb(240 247 255/66%);
+        text-transform: none;
+      }
+      @keyframes handoff {
+        0%,
+        9% {
+          transform: translateY(0);
+          opacity: 0;
+        }
+        15% {
+          opacity: 1;
+        }
+        85% {
+          opacity: 1;
+        }
+        91%,
+        100% {
+          transform: translateY(260px);
+          opacity: 0;
+        }
+      }
+      .section {
+        padding-block: clamp(96px, 12vw, 150px);
+        border-top: 1px solid var(--line);
+      }
+      .section h2 {
+        max-width: 12ch;
+        margin-bottom: 0;
+        font-size: clamp(2.55rem, 5.2vw, 4.7rem);
+        font-weight: 760;
+        line-height: 1.02;
+        letter-spacing: -0.038em;
+        text-wrap: balance;
+      }
+      .setup {
+        background: var(--surface);
+      }
+      .setup-grid {
+        display: grid;
+        grid-template-columns: 0.7fr 1.3fr;
+        gap: clamp(44px, 7vw, 100px);
+      }
+      .setup-grid > *,
+      .step > div {
+        min-width: 0;
+      }
+      .setup-copy h2 {
+        margin-bottom: 24px;
+      }
+      .setup-copy p {
+        max-width: 42ch;
+        color: var(--muted);
+      }
+      .setup-note {
+        margin-top: 34px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+        font-size: 0.88rem;
+      }
+      .steps {
+        border-top: 1px solid var(--ink);
+      }
+      .step {
+        display: grid;
+        grid-template-columns: 44px 1fr;
+        gap: 18px;
+        padding: 26px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .step-index {
+        padding-top: 4px;
+        font: 0.7rem/1 var(--mono);
+      }
+      .step h3 {
+        margin-bottom: 8px;
+        font-size: 1.2rem;
+        letter-spacing: -0.02em;
+      }
+      .step p {
+        margin-bottom: 14px;
+        color: var(--muted);
+      }
+      .capability-list {
+        margin: 18px 0 0;
+        padding: 0;
+        border-top: 1px solid var(--line);
+        list-style: none;
+      }
+      .capability-list li {
+        display: grid;
+        grid-template-columns: 96px 1fr;
+        gap: 16px;
+        padding: 16px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .capability-list code {
+        color: var(--core);
+        font-size: 0.78rem;
+      }
+      .capability-list span {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .step-caution {
+        margin-top: 16px;
+        font-size: 0.86rem;
+      }
+      .code-block {
+        position: relative;
+        overflow: hidden;
+        padding: 20px 84px 20px 20px;
+        color: var(--core-ink);
+        border-radius: 10px;
+        background: var(--code);
+      }
+      .code-block pre {
+        overflow-x: auto;
+        margin: 0;
+        font-size: 0.78rem;
+        line-height: 1.75;
+        white-space: pre;
+      }
+      .code-block + .code-block {
+        margin-top: 12px;
+      }
+      .optional {
+        margin-top: 28px;
+        border-bottom: 1px solid var(--ink);
+      }
+      .optional summary {
+        display: flex;
+        min-height: 64px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        border-top: 1px solid var(--ink);
+        cursor: pointer;
+        font-weight: 750;
+        list-style: none;
+      }
+      .optional summary::-webkit-details-marker {
+        display: none;
+      }
+      .optional summary::after {
+        content: "+";
+        font: 1.25rem/1 var(--mono);
+      }
+      .optional[open] summary::after {
+        content: "−";
+      }
+      .optional-body {
+        padding: 0 0 28px;
+      }
+      .optional-body p {
+        max-width: 68ch;
+        color: var(--muted);
+      }
+      footer {
+        padding-block: 34px;
+        color: var(--core-ink);
+        background: var(--core);
+      }
+      .footer-grid {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 30px;
+      }
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 26px;
+        color: rgb(240 247 255/74%);
+        font: 0.72rem/1.5 var(--mono);
+      }
+      .footer-links a:hover {
+        color: var(--signal);
+      }
+      @media (max-width: 900px) {
+        .hero {
+          min-height: auto;
+        }
+        .hero-grid,
+        .setup-grid {
+          grid-template-columns: 1fr;
+        }
+        h1 {
+          max-width: 11ch;
+        }
+        .handoff {
+          min-height: 480px;
+        }
+        .setup-copy p {
+          max-width: 64ch;
+        }
+      }
+      @media (max-width: 620px) {
+        :root {
+          --shell: calc(100vw - 28px);
+        }
+        html {
+          scroll-padding-top: 70px;
+        }
+        nav {
+          min-height: 64px;
+        }
+        .nav-links > a:not(.button) {
+          display: none;
+        }
+        .nav-links .button {
+          min-height: 40px;
+          padding: 9px 12px;
+          font-size: 0.76rem;
+        }
+        .hero {
+          padding-block: 36px 64px;
+        }
+        .hero-grid {
+          gap: 30px;
+        }
+        h1 {
+          max-width: 100%;
+          margin-bottom: 18px;
+          font-size: clamp(2.2rem, 9.8vw, 2.85rem);
+          hyphens: none;
+        }
+        .lead {
+          margin-bottom: 22px;
+          font-size: 1rem;
+        }
+        .actions,
+        .actions .button {
+          width: 100%;
+        }
+        .handoff {
+          min-height: 510px;
+          padding: 18px;
+        }
+        .terminal {
+          margin-top: 26px;
+          padding: 56px 16px 18px;
+        }
+        .terminal-label {
+          position: absolute;
+          top: 18px;
+          left: 16px;
+        }
+        .rail-row {
+          grid-template-columns: 82px 1fr;
+          gap: 8px;
+        }
+        .result {
+          grid-column: 2;
+        }
+        .section {
+          padding-block: 84px;
+        }
+        .section h2 {
+          font-size: clamp(2.65rem, 13vw, 4rem);
+        }
+        .code-block {
+          padding: 62px 18px 18px;
+        }
+        .capability-list li {
+          grid-template-columns: 1fr;
+          gap: 5px;
+        }
+        .footer-grid {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      THESIS: Keyhort combines encrypted storage, per-agent grants, hidden injection, and audit in one centralized control plane.
+      OWN-WORLD: A cold control-plane canvas, deep navy, one electric-cyan signal, ruled ledgers, and precise mono semantics.
+      STORY: Understand the four system properties in order, see them in one diagram, then move directly to setup.
+      FIRST VIEWPORT: Four complete claims on the left; one Vault → agent identity → local injection → audit diagram on the right.
+      FORM: A refined operational handoff ledger inside the existing Keyhort visual world.
+      FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+    -->
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <nav class="shell" aria-label="Primary navigation">
+        <a class="brand" href="#top" aria-label="Keyhort — back to top"
+          ><span class="mark" aria-hidden="true"
+            ><svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M14.2 9.8a4.3 4.3 0 1 0-3.3 4.18L16.1 19.2h2.4v-2.4h2.4v-2.4l-5.24-5.24"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              /></svg></span
+          >Keyhort</a
+        >
+        <div class="nav-links">
+          <a href="#top">How it works</a
+          ><a class="button primary" href="#setup">Set up</a>
+        </div>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="hero-grid shell">
+          <div>
+            <h1>Centralized keys for AI agents.</h1>
+            <p class="lead">
+              Keyhort brings encrypted storage, scoped access, process-only
+              delivery, and retrieval audit into one control plane.
+            </p>
+            <ol class="core-list" aria-label="Keyhort core capabilities">
+              <li>
+                <span class="core-index">01</span>
+                <div>
+                  <b>Centralized encrypted key storage</b>
+                  <p>
+                    Compromising the Vault host alone exposes ciphertexts and
+                    metadata, but does not reveal plaintext key values.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="core-index">02</span>
+                <div>
+                  <b>One API credential and scoped grants per agent</b>
+                  <p>
+                    Each agent can access only the centralized keys granted to
+                    its API identity by an administrator.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="core-index">03</span>
+                <div>
+                  <b>The key enters the process, not the chat history</b>
+                  <p>
+                    The value stays hidden from the model, is decrypted on the
+                    agent host, and is injected only into the selected child
+                    process environment.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="core-index">04</span>
+                <div>
+                  <b>Centralized audit of agent retrievals</b>
+                  <p>
+                    Before sending a ciphertext, the Vault records the identity,
+                    secret ID, reason, and result of every retrieval.
+                  </p>
+                </div>
+              </li>
+            </ol>
+            <div class="actions">
+              <a class="button primary" href="#setup">Set up Keyhort</a>
+            </div>
+          </div>
+          <div
+            class="handoff"
+            aria-label="Secret delivery flow from the Vault to a child process"
+          >
+            <div class="handoff-head">
+              <span>central key flow / GITHUB_TOKEN</span
+              ><span class="status"><span class="dot"></span>ready</span>
+            </div>
+            <div class="terminal">
+              <div class="terminal-label">agent request</div>
+              <button
+                class="copy"
+                type="button"
+                data-copy='getkey github --reason "access the repository" -- gh repo view'
+                aria-label="Copy command"
+              >
+                copy
+              </button>
+              <pre><span class="accent">getkey</span> github \
+  --reason "access the repository" \
+  -- gh repo view</pre>
+            </div>
+            <div class="rail">
+              <span class="pulse" aria-hidden="true"></span>
+              <div class="rail-row">
+                <span class="actor">Vault</span
+                ><span class="action">stores encrypted value</span
+                ><span class="result">ciphertext</span>
+              </div>
+              <div class="rail-row">
+                <span class="actor">Agent</span
+                ><span class="action"
+                  >signs the ID and reason with its API key</span
+                ><span class="result">scoped identity</span>
+              </div>
+              <div class="rail-row">
+                <span class="actor">Vault</span
+                ><span class="action"
+                  >checks the grant and records the audit</span
+                ><span class="result">delivery logged</span>
+              </div>
+              <div class="rail-row">
+                <span class="actor">Agent host</span
+                ><span class="action">decrypts outside the chat</span
+                ><span class="result">local only</span>
+              </div>
+              <div class="rail-row">
+                <span class="actor">Child</span
+                ><span class="action">receives GITHUB_TOKEN</span
+                ><span class="result">env injected</span>
+              </div>
+            </div>
+            <div class="handoff-foot">
+              <span
+                >KEYHORT_URL and KEYHORT_API_KEY are removed from child
+                env</span
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="section setup" id="setup" aria-labelledby="setup-title">
+        <div class="setup-grid shell">
+          <div class="setup-copy">
+            <h2 id="setup-title">From Vault to first command.</h2>
+            <p>
+              First, an administrator creates an identity, secret, and grant.
+              Then the agent connects through Client MCP to discover granted
+              keys and save its own pending secrets.
+            </p>
+            <p class="setup-note">
+              <strong>Requirements:</strong> Node.js 22+ and an MCP client. A
+              Unix-like shell is needed only for optional env injection. Keyhort
+              is pre-1.0.
+            </p>
+          </div>
+          <div>
+            <div class="steps">
+              <article class="step">
+                <span class="step-index">01</span>
+                <div>
+                  <h3>Build and start the Vault</h3>
+                  <p>
+                    For local use, the Vault listens on port 8080 and stores
+                    encrypted state in <code>./data</code>.
+                  </p>
+                  <div class="code-block">
+                    <button
+                      class="copy"
+                      type="button"
+                      data-copy="npm ci&#10;npm run build&#10;npm run vault"
+                      aria-label="Copy Vault startup commands"
+                    >
+                      copy
+                    </button>
+                    <pre>
+npm ci
+npm run build
+npm run vault</pre>
+                  </div>
+                </div>
+              </article>
+              <article class="step">
+                <span class="step-index">02</span>
+                <div>
+                  <h3>Initialize with Browser Admin</h3>
+                  <p>
+                    Start the UI and save the master key shown during bootstrap.
+                    Create an API identity, add a secret, and grant it to the
+                    identity.
+                  </p>
+                  <div class="code-block">
+                    <button
+                      class="copy"
+                      type="button"
+                      data-copy="npm run admin-web"
+                      aria-label="Copy Browser Admin startup command"
+                    >
+                      copy
+                    </button>
+                    <pre>npm run admin-web</pre>
+                  </div>
+                </div>
+              </article>
+              <article class="step">
+                <span class="step-index">03</span>
+                <div>
+                  <h3>Connect Client MCP to the agent</h3>
+                  <p>
+                    This is the default agent-host interface. Pass the API
+                    credential through the MCP client's protected environment or
+                    secret facility. The credential is shown only when the
+                    identity is created, but remains valid until revoked.
+                  </p>
+                  <div class="code-block">
+                    <button
+                      class="copy"
+                      type="button"
+                      data-copy='{&#10;  "mcpServers": {&#10;    "keyhort": {&#10;      "command": "npx",&#10;      "args": ["--yes", "--package", "keyhort-mcp@0.1.0", "keyhort-client-mcp", "mcp"],&#10;      "env": {&#10;        "KEYHORT_URL": "https://vault.example.com",&#10;        "KEYHORT_API_KEY": "keyhort1.api_..."&#10;      }&#10;    }&#10;  }&#10;}'
+                      aria-label="Copy Client MCP configuration"
+                    >
+                      copy
+                    </button>
+                    <pre>
+{
+  "mcpServers": {
+    "keyhort": {
+      "command": "npx",
+      "args": [
+        "--yes", "--package", "keyhort-mcp@0.1.0",
+        "keyhort-client-mcp", "mcp"
+      ],
+      "env": {
+        "KEYHORT_URL": "https://vault.example.com",
+        "KEYHORT_API_KEY": "keyhort1.api_..."
+      }
+    }
+  }
+}</pre>
+                  </div>
+                </div>
+              </article>
+              <article class="step">
+                <span class="step-index">04</span>
+                <div>
+                  <h3>Work with keys through MCP</h3>
+                  <p>
+                    Once connected, the agent gets two tools. Neither returns
+                    the value of an existing secret.
+                  </p>
+                  <ul class="capability-list">
+                    <li>
+                      <code>list_keys</code>
+                      <span
+                        >Lists IDs and descriptions granted to this
+                        agent—without plaintext or ciphertext values.</span
+                      >
+                    </li>
+                    <li>
+                      <code>save_key</code>
+                      <span
+                        >Creates or updates an identity-owned pending secret.
+                        The agent can update it until an administrator adopts
+                        it; it cannot overwrite managed secrets or another
+                        identity's pending secrets.</span
+                      >
+                    </li>
+                  </ul>
+                  <p class="step-caution">
+                    <code>save_key</code> accepts the value as MCP input, so it
+                    may appear in the client transcript. To save a value without
+                    putting it in the transcript, use CLI
+                    <code>save --env</code> or <code>save --stdin</code>.
+                  </p>
+                </div>
+              </article>
+            </div>
+            <details class="optional">
+              <summary>
+                Optional: inject a key into a process environment
+              </summary>
+              <div class="optional-body">
+                <p>
+                  Client MCP deliberately never returns existing secret values.
+                  When a program needs the value,
+                  <code>keyhort-client-inject-env</code> decrypts it on the
+                  agent host and passes it only to the selected child process.
+                  <code>agent.toml</code> stores a mapping, not any keys.
+                </p>
+                <div class="code-block">
+                  <button
+                    class="copy"
+                    type="button"
+                    data-copy='[env]&#10;github = "GITHUB_TOKEN"'
+                    aria-label="Copy agent.toml contents"
+                  >
+                    copy
+                  </button>
+                  <pre>
+# agent.toml
+[env]
+github = "GITHUB_TOKEN"</pre>
+                </div>
+                <div class="code-block">
+                  <button
+                    class="copy"
+                    type="button"
+                    data-copy='source apps/client-inject-env/getkey.bash&#10;getkey github --reason "access the repository" -- gh repo view'
+                    aria-label="Copy env-injection command"
+                  >
+                    copy
+                  </button>
+                  <pre>
+source apps/client-inject-env/getkey.bash
+getkey github \
+  --reason "access the repository" \
+  -- gh repo view</pre>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="footer-grid shell">
+        <a class="brand" href="#top">Keyhort</a>
+        <div class="footer-links">
+          <a href="https://github.com/zhdanovme/keyhort#readme">README</a
+          ><a
+            href="https://github.com/zhdanovme/keyhort/blob/main/docs/specs/overview.md"
+            >System overview</a
+          ><a
+            href="https://github.com/zhdanovme/keyhort/blob/main/control/SPEC.md"
+            >Protocol spec</a
+          ><span>pre-1.0</span>
+        </div>
+      </div>
+    </footer>
+    <script>
+      document.querySelectorAll("[data-copy]").forEach((button) => {
+        button.setAttribute("aria-live", "polite");
+        button.addEventListener("click", async () => {
+          const original = button.textContent;
+          const originalLabel = button.getAttribute("aria-label");
+          try {
+            await navigator.clipboard.writeText(button.dataset.copy);
+            button.textContent = "done";
+            button.setAttribute("aria-label", "Copied");
+          } catch {
+            button.textContent = "error";
+            button.setAttribute(
+              "aria-label",
+              "Copy failed. Select the command manually",
+            );
+          }
+          setTimeout(() => {
+            button.textContent = original;
+            button.setAttribute("aria-label", originalLabel);
+          }, 1400);
+        });
+      });
+    </script>
+  </body>
+</html>

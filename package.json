@@ -10,9 +10,11 @@
     "apps/admin-swagger",
     "apps/vault",
     "apps/client-mcp",
-    "apps/client-inject-env",
+    "apps/client-inject-env"
   ],
   "scripts": {
+    "vault": "keyhort-vault",
+    "admin-web": "npm run dev --workspace @keyhort/admin-web",
     "generate": "npm run generate --workspace @keyhort/vault-api",
     "clean": "node scripts/clean.mjs",
     "build": "npm run generate && npm run build --workspace @keyhort/vault-api && npm run build --workspace @keyhort/admin-core && npm run build --workspace @keyhort/client && npm run build --workspace @keyhort/vault && npm run build --workspace @keyhort/client-inject-env && npm run build --workspace @keyhort/client-mcp && npm run build --workspace @keyhort/admin-web && npm run build --workspace @keyhort/admin-mcp && npm run build --workspace @keyhort/admin-swagger",

@@ -1,114 +1,77 @@
 # Keyhort
 
-> Encrypted, command-scoped secret delivery for coding agents.
+> Centralized keys for AI agents.
 
-Keyhort lets a coding agent launch a child process with granted credentials while
-keeping raw values out of the central Vault and agent-facing MCP responses. Values
-are decrypted locally and injected only into the selected child process environment.
+Keyhort combines encrypted storage, scoped access, process-only delivery, and
+retrieval audit in one control plane.
 
-Keyhort reduces accidental disclosure and the impact of a Vault compromise. It does
-not protect secrets from a compromised administrator host, agent host, or child
-process.
+1. **Centralized encrypted key storage.** Compromising the Vault host alone
+   exposes ciphertexts and metadata, but does not reveal plaintext key values.
+2. **One API credential and scoped grants per agent.** Each agent can access only
+   the centralized keys granted to its API identity by an administrator.
+3. **The key enters the process, not the chat history.** Existing values are
+   decrypted on the agent host and injected only into the selected child process
+   environment.
+4. **Centralized audit of agent retrievals.** Before sending a ciphertext, the
+   Vault records the identity, secret ID, reason, and result of every retrieval.
 
 > [!IMPORTANT]
-> Keyhort is pre-1.0. Review the [security model](#security-model) and
-> [protocol specification](control/SPEC.md) before using it with production
-> credentials.
+> Keyhort is pre-1.0. Review the [security boundaries](#security-boundaries) and
+> [protocol specification](control/SPEC.md) before using production credentials.
 
-## Start here
+## How it works
 
-| Goal                                                   | Where to go                               |
-| ------------------------------------------------------ | ----------------------------------------- |
-| Try the complete system locally                        | [Local demo](#local-demo)                 |
-| Connect an agent to an existing Vault                  | [Agent setup](#agent-setup)               |
-| Install the MCP servers without cloning the repository | [MCP setup](#mcp-setup)                   |
-| Understand the architecture and trust boundaries       | [System overview](docs/specs/overview.md) |
-| Implement or audit the protocol                        | [Protocol specification](control/SPEC.md) |
+```mermaid
+flowchart LR
+    Admin["Administrator"] -->|"encrypts keys and assigns grants"| Vault["Vault<br/>ciphertexts + grants + audit"]
+    Agent["AI agent<br/>API identity"] -->|"secret ID + reason + command"| Host["Trusted agent host"]
+    Host -->|"signed retrieval"| Vault
+    Vault -->|"granted ciphertext<br/>after audit is recorded"| Host
+    Host -->|"decrypts locally and injects env"| Child["Selected child process"]
+    Host -.->|"existing value is never returned"| Agent
+```
 
-## Local demo
+Client MCP is the default agent-host interface. It lets an agent discover granted
+key IDs and save its own pending secrets, but never returns an existing value.
+Using an existing value is a separate, optional env-injection operation.
 
-Requires Node.js 22 or newer, npm, and a Unix-like shell for `getkey`.
+## Set up Keyhort
 
-The public `keyhort-mcp` package contains the MCP servers only. The Vault, Browser
-Admin, and injection client in this demo run from the repository.
+Requires Node.js 22 or newer and npm. An MCP client is needed for the default agent
+interface; a Unix-like shell is needed only for the optional `getkey` wrapper.
 
 ### 1. Build and start the Vault
 
 ```bash
 npm ci
 npm run build
-export PATH="$PWD/node_modules/.bin:$PATH"
-keyhort-vault
+npm run vault
 ```
 
-The Vault listens on `:8080` and stores encrypted state under `./data` by default.
+For local use, the Vault listens on `http://127.0.0.1:8080` and stores encrypted
+state under `./data` by default.
 
-### 2. Initialize it with Browser Admin
+### 2. Initialize with Browser Admin
 
 In another terminal:
 
 ```bash
-npm run dev --workspace @keyhort/admin-web
+npm run admin-web
 ```
 
 Open the URL printed by Vite, connect to `http://127.0.0.1:8080`, and:
 
-1. Initialize the empty Vault and save the one-time master key.
-2. Create an API identity and copy its one-time credential to the agent host.
+1. Initialize the empty Vault and save the master key shown during bootstrap.
+2. Create an API identity and copy its credential to the agent host. It is shown
+   only when created, but remains valid until revoked.
 3. Add a secret and grant it to the identity.
 
 Browser Admin handles the master key. For a real deployment, serve it from a trusted
 origin over TLS and allow that origin through `KEYHORT_VAULT_CORS_ORIGINS`.
 
-## Agent setup
+### 3. Connect Client MCP to the agent
 
-Configure the Vault URL and the one-time API credential on the agent host:
-
-```bash
-export KEYHORT_URL=http://127.0.0.1:8080
-export KEYHORT_API_KEY='keyhort1.api_...'
-```
-
-Create `agent.toml` in the working directory to map each secret ID to the environment
-variable expected by the target program:
-
-```toml
-[env]
-github = "GITHUB_TOKEN"
-```
-
-List the granted catalog or run a command with one secret:
-
-```bash
-keyhort-client-mcp list --json
-
-keyhort-client-inject-env exec \
-  --reason "access the repository" \
-  --secret github \
-  -- your-command
-```
-
-For the shorter shell wrapper:
-
-```bash
-source apps/client-inject-env/getkey.bash
-getkey github --reason "access the repository" -- your-command
-```
-
-Keyhort does not print the secret. `KEYHORT_URL` and `KEYHORT_API_KEY` are removed
-from the child environment, while `GITHUB_TOKEN` is available only to
-`your-command` and its descendants.
-
-## MCP setup
-
-The public `keyhort-mcp` package provides two independent Node.js 22+ stdio servers:
-
-| Executable               | Authority                                                                         |
-| ------------------------ | --------------------------------------------------------------------------------- |
-| `keyhort-client-mcp mcp` | Lists granted keys and submits pending secrets for one API identity.              |
-| `keyhort-admin-mcp`      | Full Vault administration, including bootstrap, credentials, secrets, and grants. |
-
-Configure the agent server in an MCP client with a pinned package version:
+The public `keyhort-mcp` package provides the default Node.js 22+ stdio server:
 
 ```json
 {
@@ -131,66 +94,99 @@ Configure the agent server in an MCP client with a pinned package version:
 }
 ```
 
-Use the MCP client's protected environment or secret facility for
-`KEYHORT_API_KEY`. The client server exposes catalog discovery and pending-secret
-submission, but no tool that retrieves an existing raw value.
+Put `KEYHORT_API_KEY` in the MCP client's protected environment or secret facility.
+The credential is reusable until revoked; it is not a one-time credential.
 
-`save_key` accepts a plaintext MCP input. When that value must stay out of the MCP
-transcript, use the CLI `save --env` or `save --stdin` path instead.
+### 4. Work with keys through MCP
 
-> [!WARNING]
-> Run `keyhort-admin-mcp` only in a trusted administrator profile. It accepts master
-> keys and plaintext secret values and returns one-time credentials, so sensitive
-> data may enter MCP transcripts or client logs.
+The agent receives two tools:
 
-See the [`keyhort-mcp` package README](apps/mcp-dist/README.md) for the admin launch
-flow and shell examples.
+- `list_keys` lists the IDs and descriptions granted to its identity, without
+  plaintext or ciphertext values.
+- `save_key` creates or updates an identity-owned pending secret. The agent can
+  update it until an administrator adopts it; it cannot overwrite a managed secret
+  or another identity's pending secret.
 
-## How it works
+Client MCP never returns an existing secret value. `save_key` accepts a new value as
+MCP input, so that submitted value may appear in the client transcript. To save it
+without putting it in the transcript, use the CLI `save --env` or `save --stdin`
+path instead.
 
-```mermaid
-flowchart LR
-    Admin["Admin client"] -->|"encrypts and grants"| Vault["Vault: ciphertexts and audit"]
-    Agent["Coding agent"] -->|"secret ID, reason, command"| Client["Local Keyhort client"]
-    Client -->|"signed retrieval"| Vault
-    Vault -->|"recipient ciphertext"| Client
-    Client -->|"plaintext only in child env"| Child["Child process"]
-    Client -.->|"raw value is never returned"| Agent
+## Optional: inject a key into a process
+
+When a program needs an existing value, the env-injection client retrieves and
+decrypts it on the trusted agent host, then launches only the selected child process
+with the mapped environment variable.
+
+Configure the Vault connection on the agent host:
+
+```bash
+export KEYHORT_URL=http://127.0.0.1:8080
+export KEYHORT_API_KEY='keyhort1.api_...'
 ```
 
-| Component                   | Responsibility                                                             | Trust boundary                  |
-| --------------------------- | -------------------------------------------------------------------------- | ------------------------------- |
-| Browser Admin / admin MCP   | Bootstrap, identities, secrets, grants, and audit                          | Trusted administrator host      |
-| Vault                       | Signed requests, encrypted state, recipient filtering, and retrieval audit | Has no private decryption keys  |
-| Client MCP                  | Catalog discovery and pending-secret submission                            | Cannot retrieve existing values |
-| Injection client / `getkey` | Local retrieval, decryption, and child-process launch                      | Trusted agent host              |
+Create `agent.toml` in the working directory:
 
-The Vault releases an allowed ciphertext only after persisting its metadata-only
-retrieval event. That event proves Vault delivery, not that the child process used
-the secret.
+```toml
+[env]
+github = "GITHUB_TOKEN"
+```
 
-## Security model
+This file contains only the mapping from a Keyhort secret ID (`github`) to the
+environment variable expected by the program (`GITHUB_TOKEN`). It does not contain
+the secret value.
 
-Keyhort separates discovery from use: an agent can discover granted IDs and
-descriptions through MCP, but existing values have no raw-value retrieval tool.
-Their normal use path is a selected child process environment.
+Run a command with the secret:
 
-| Scenario                                            | Guarantee or limitation                                                                                                                                                                                              |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vault host or persisted files are compromised       | The attacker gets ciphertexts, public keys, IDs, grants, audit metadata, sizes, and timing—not the master key, API credentials, descriptions, or values needed to decrypt them.                                      |
-| Agent-facing MCP transcript is exposed              | Catalog results contain no existing value ciphertext or plaintext. A value submitted through `save_key` is plaintext input by design.                                                                                |
-| An API credential or agent host is compromised      | All values granted to that API identity are exposed.                                                                                                                                                                 |
-| The master key or administrator host is compromised | Managed secrets and derived API credentials are exposed.                                                                                                                                                             |
-| A child process is compromised                      | It can read, print, or exfiltrate the values injected into it.                                                                                                                                                       |
-| The network or Vault is actively hostile            | TLS protects traffic from network observers; a hostile Vault can still deny service or replay old valid responses. Keyhort v1 does not guarantee freshness, availability, or honest audit after full Vault takeover. |
+```bash
+keyhort-client-inject-env exec \
+  --reason "access the repository" \
+  --secret github \
+  -- gh repo view
+```
 
-Revoking a grant prevents future retrieval; it cannot erase a value already observed
-by a recipient. Keyhort assumes trusted administrator and agent hosts and does not
-make a hostile runtime safe.
+Or use the shorter shell wrapper:
+
+```bash
+source apps/client-inject-env/getkey.bash
+getkey github --reason "access the repository" -- gh repo view
+```
+
+Keyhort does not print the secret. `KEYHORT_URL` and `KEYHORT_API_KEY` are removed
+from the child environment, while `GITHUB_TOKEN` is available only to the command
+and its descendants.
+
+## Security boundaries
+
+| Scenario                                        | Guarantee or limitation                                                                                                                              |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vault host or persisted files are compromised   | The attacker gets ciphertexts, public keys, IDs, grants, audit metadata, sizes, and timing—not private decryption keys or plaintext values.          |
+| Agent-facing MCP transcript is exposed          | Existing values are absent. A new value submitted through `save_key` is plaintext MCP input by design.                                               |
+| API credential or agent host is compromised     | Every value granted to that API identity may be exposed.                                                                                             |
+| Master key or administrator host is compromised | Managed secrets and derived API credentials may be exposed.                                                                                          |
+| Child process is compromised                    | It can read, print, or exfiltrate values injected into it.                                                                                           |
+| Vault is actively hostile                       | It can deny service or replay old valid responses. Keyhort v1 does not guarantee freshness, availability, or honest audit after full Vault takeover. |
+
+An audit event proves that the Vault delivered a ciphertext, not that the child
+process used the secret. Revoking a grant prevents future retrieval; it cannot erase
+a value already observed by a recipient.
+
+## Administrator MCP
+
+`keyhort-admin-mcp` provides full Vault administration, including bootstrap,
+credentials, secrets, grants, and audit.
+
+> [!WARNING]
+> Run it only in a trusted administrator profile. It accepts master keys and
+> plaintext values, and returns credentials that are displayed only when created,
+> so sensitive data may enter MCP transcripts or client logs.
+
+See the [`keyhort-mcp` package README](apps/mcp-dist/README.md) for launch and shell
+examples.
 
 ## Development
 
-Run the same primary checks used by CI:
+Run the primary checks used by CI:
 
 ```bash
 npm run format:check
@@ -217,8 +213,7 @@ npm pack ./apps/mcp-dist
 - [Test strategy](docs/specs/test-strategy.md) and
   [E2E scenarios](docs/specs/e2e-test-scenarios.md) — verification approach and
   acceptance coverage.
-- [Cross-package tests](tests/README.md) — suite layout, commands, and current
-  automation status.
+- [Cross-package tests](tests/README.md) — suite layout, commands, and automation.
 
-The files under `control/spec/` are normative and take precedence if documentation
+Files under `control/spec/` are normative and take precedence if documentation
 disagrees.
