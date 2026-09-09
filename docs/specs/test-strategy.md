@@ -203,7 +203,7 @@ Oracle: валидный graph принимается без mutation; любо�
 #### Clients, CLI, MCP и process environment
 
 - URL/credential/env-name parsers: valid boundary и invalid equivalence classes;
-- reason: trim, `1/256/257` UTF-8 bytes, multibyte Unicode и control characters;
+- reason: trim, `1/140/141` Unicode characters, multibyte Unicode и control characters;
 - stdin: empty, LF, CRLF, invalid UTF-8, `1 MiB` и `1 MiB + 1`;
 - CLI grammar: missing/duplicate flags, separator, unknown arguments;
 - MCP JSON-RPC: parse errors, notifications, null/string/number IDs, unknown methods,
@@ -622,7 +622,7 @@ response или process spawn) всегда запускает security/integrat
 | `packages/client/src/index.test.ts`        | unit/contract          | URL/credential/env validation, malformed catalog       | exact wire bytes, timeout/body-limit matrix    |
 | `apps/vault/src/storage.test.ts`           | component/temp FS      | snapshot reopen, audit ordering, master init           | injected fsync/rename/crash faults             |
 | `apps/vault/src/handler.test.ts`           | component/integration  | vertical slice, audit fail-closed, CORS, grants, retry | полная route/status table и body boundaries    |
-| `apps/client-inject-env/src/core.test.ts`  | unit/process component | config, scrub, no-spawn, selected injection            | stdin/I/O/exit/signal matrix                   |
+| `apps/client-inject-env/src/core.test.ts`  | unit/process component | config, scrub, no-spawn, injection, conflict warning   | stdin/I/O/exit/signal matrix                   |
 | `apps/client-mcp/src/server.test.ts`       | contract               | list/save tools, redaction, invalid arguments          | framing/oversize/recovery corpus               |
 | `apps/admin-mcp/src/server.test.ts`        | contract               | tool surface и dispatch                                | полный lifecycle и process isolation           |
 | `tests/ui/admin-web/App.test.ts`           | jsdom component        | bootstrap UI, recent origins, unlock prompt            | real browser/network/storage/security          |

@@ -13,6 +13,7 @@ import {
   deleteSecret,
   renameAPIKey,
   revokeAPIKey,
+  setAPIKeyDisabled,
   upsertSecret,
 } from "./session/mutations.js";
 import type {
@@ -106,6 +107,7 @@ export class AdminSession {
       api_keys: state.api_keys.map((apiKey) => ({
         id: apiKey.api_key_id,
         name: apiKey.name ?? apiKey.api_key_id,
+        disabled: apiKey.disabled ?? false,
       })),
       secrets: state.secrets.map((secret) => {
         const payload = payloads.get(secret.secret_id);
@@ -137,6 +139,14 @@ export class AdminSession {
   async renameAPIKey(apiKeyID: string, name: string): Promise<void> {
     const { master, state } = await this.loadForMutation();
     renameAPIKey(state, apiKeyID, name);
+    await this.putState(master, state);
+  }
+
+  async setAPIKeyDisabled(apiKeyID: string, disabled: boolean): Promise<void> {
+    const { master, state } = await this.loadForMutation();
+    const revision = state.revision;
+    setAPIKeyDisabled(state, apiKeyID, disabled);
+    if (state.revision === revision) return;
     await this.putState(master, state);
   }
 

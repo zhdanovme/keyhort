@@ -6,8 +6,9 @@ const MCP_INSTRUCTIONS =
   "Use save_key to create or update a pending secret. Its value argument is sensitive " +
   "and may be retained by the MCP client or transcript; save_key never returns the value. " +
   "For transcript-free input, use `keyhort-client-mcp save` with --env or --stdin. " +
-  "To use an existing key, run `getkey ID --reason PURPOSE -- COMMAND`; the non-empty " +
-  "reason is authenticated and written to retrieval audit.";
+  "To use an existing key, run `getkey ID --reason PURPOSE -- COMMAND`; reason must " +
+  "explain exactly which operation needs the key (maximum 140 characters), and is " +
+  "authenticated and written to retrieval audit.";
 
 interface RPCResponse {
   jsonrpc: "2.0";
@@ -60,7 +61,11 @@ export class MCPServer {
           },
         };
       case "tools/list":
-        return { jsonrpc: "2.0", id, result: { tools: [listTool, saveTool] } };
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: { tools: [listTool, saveTool] },
+        };
       case "tools/call":
         return this.callTool(id, request.params);
       default:

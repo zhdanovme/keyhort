@@ -24,7 +24,6 @@ for (const group of ["apps", "packages"]) {
   }
 }
 
-
 for (const artifact of [
   "dist",
   "coverage",

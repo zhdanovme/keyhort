@@ -240,9 +240,10 @@ sequenceDiagram
 ```
 
 `client-mcp` использует тот же client для `list_keys` и `save_key`, но не предоставляет
-raw-value retrieval tool. `list_keys` расшифровывает только catalog metadata;
-`save_key` принимает sensitive input, локально шифрует pending record и возвращает
-только ID/revision/status.
+raw-value retrieval tool и не читает `agent.toml`. `list_keys` расшифровывает только
+catalog metadata; `save_key` принимает sensitive input, локально шифрует pending
+record и возвращает только ID/revision/status. Поставляемый рядом Bash helper
+`getkey` делегирует выполнение отдельному `client-inject-env`.
 
 ## Поток 3: agent-created pending secret
 
@@ -336,6 +337,8 @@ flowchart TB
   `503` без выдачи ciphertext.
 - Для нескольких secrets `inject-env` работает all-or-nothing: child стартует только
   после успешного retrieve/decrypt каждого value.
+- Если имя из `[env]` уже есть в inherited environment, injector пишет value-free
+  warning и перезаписывает его значением соответствующего secret.
 
 ## Что находится где
 

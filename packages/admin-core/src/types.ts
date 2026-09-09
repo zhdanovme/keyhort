@@ -13,6 +13,7 @@ export interface BootstrapResult extends SessionStatus {
 export interface APIKeyView {
   id: string;
   name: string;
+  disabled: boolean;
 }
 
 export interface SecretView {

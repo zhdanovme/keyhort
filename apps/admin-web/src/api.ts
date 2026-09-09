@@ -30,6 +30,10 @@ export const api = {
     await session.renameAPIKey(id, name);
     return { ok: true };
   },
+  setAPIKeyDisabled: async (id: string, disabled: boolean) => {
+    await session.setAPIKeyDisabled(id, disabled);
+    return { ok: true };
+  },
   revokeAPIKey: async (id: string) => {
     await session.revokeAPIKey(id);
     return { ok: true };

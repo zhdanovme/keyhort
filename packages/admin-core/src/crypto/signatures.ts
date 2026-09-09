@@ -112,8 +112,8 @@ export function verifyRetrieveRequest(
 
 export function normalizeRetrieveReason(reason: string): string {
   reason = reason.trim();
-  if (reason === "" || utf8(reason).length > 256) {
-    throw new Error("retrieve reason must be 1-256 UTF-8 bytes");
+  if (reason === "" || Array.from(reason).length > 140) {
+    throw new Error("retrieve reason must be 1-140 characters");
   }
   if (/\p{Cc}/u.test(reason)) {
     throw new Error("retrieve reason contains a control character");

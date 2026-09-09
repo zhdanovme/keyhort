@@ -957,16 +957,16 @@ npm run vault</pre>
               </article>
             </div>
             <details class="optional">
-              <summary>
-                Optional: inject a key into a process environment
-              </summary>
+              <summary>Optional: standalone env-injection client</summary>
               <div class="optional-body">
                 <p>
                   Client MCP deliberately never returns existing secret values.
-                  When a program needs the value,
-                  <code>keyhort-client-inject-env</code> decrypts it on the
-                  agent host and passes it only to the selected child process.
-                  <code>agent.toml</code> stores a mapping, not any keys.
+                  The <code>getkey</code> Bash helper delegates to
+                  <code>keyhort-client-inject-env</code>, which decrypts the
+                  selected value on the agent host and passes it only to the
+                  selected child process. <code>agent.toml</code> stores a
+                  mapping, not any keys. An existing mapped environment variable
+                  is overwritten with a value-free warning.
                 </p>
                 <div class="code-block">
                   <button
@@ -986,17 +986,20 @@ github = "GITHUB_TOKEN"</pre>
                   <button
                     class="copy"
                     type="button"
-                    data-copy='source apps/client-inject-env/getkey.bash&#10;getkey github --reason "access the repository" -- gh repo view'
+                    data-copy='getkey github --reason "access the repository" -- gh repo view'
                     aria-label="Copy env-injection command"
                   >
                     copy
                   </button>
                   <pre>
-source apps/client-inject-env/getkey.bash
 getkey github \
   --reason "access the repository" \
   -- gh repo view</pre>
                 </div>
+                <p class="step-caution">
+                  The reason must describe the specific operation that needs the
+                  key and be no longer than 140 characters.
+                </p>
               </div>
             </details>
           </div>

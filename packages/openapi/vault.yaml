@@ -258,11 +258,11 @@ components:
       name: Keyhort-Retrieve-Reason
       in: header
       required: true
-      description: Authenticated 1-256 byte explanation of why plaintext is needed.
+      description: Authenticated 1-140 character explanation of the specific operation that needs plaintext.
       schema:
         type: string
         minLength: 1
-        maxLength: 256
+        maxLength: 140
     MasterPublicKey:
       name: Keyhort-Master-Public-Key
       in: header
@@ -347,6 +347,9 @@ components:
           type: string
           pattern: "^[a-z][a-z0-9_-]{0,31}$"
           description: Required for newly created identities; absent only on legacy records.
+        disabled:
+          type: boolean
+          description: When true, the identity remains configured but cannot authenticate.
         signing_public_key:
           type: string
     RecipientRecord:

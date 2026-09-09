@@ -4,10 +4,12 @@ Prebuilt Node.js 22+ stdio MCP servers for
 [Keyhort](https://github.com/zhdanovme/keyhort). No repository checkout or local
 build is required.
 
-The package provides two independent executables:
+The package provides four executables:
 
-- `keyhort-client-mcp mcp` lists keys granted to one API identity and submits
-  pending secrets;
+- `keyhort-client-mcp mcp` exposes the `list_keys` and `save_key` MCP tools;
+- `getkey` is a Bash helper that delegates one selected ID to the env injector;
+- `keyhort-client-inject-env` reads `agent.toml` and injects mapped values into a
+  child process;
 - `keyhort-admin-mcp` has full Vault administrator authority.
 
 Example agent MCP configuration:
@@ -32,6 +34,28 @@ Example agent MCP configuration:
   }
 }
 ```
+
+Client MCP never reads `agent.toml` or retrieves an existing value. To use an ID
+returned by `list_keys`, place `agent.toml` in the command's working directory:
+
+```toml
+[env]
+github = "GITHUB_TOKEN"
+```
+
+Then run the Bash helper:
+
+```bash
+getkey github --reason "access the repository" -- gh repo view
+```
+
+Use a specific reason describing the operation that needs the key; it must be at most
+140 characters.
+
+`getkey` contains no TOML, network, or cryptographic implementation. It delegates
+to `keyhort-client-inject-env`, which injects the selected value only into its child
+process. An existing mapped environment variable is overwritten with a value-free
+warning.
 
 For a quick Unix-like shell launch:
 

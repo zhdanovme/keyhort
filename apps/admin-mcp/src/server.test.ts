@@ -14,6 +14,7 @@ describe("admin MCP", () => {
       "admin_get_state",
       "admin_create_api_key",
       "admin_rename_api_key",
+      "admin_set_api_key_disabled",
       "admin_revoke_api_key",
       "admin_upsert_secret",
       "admin_delete_secret",
@@ -23,6 +24,29 @@ describe("admin MCP", () => {
         tool.description.includes("full Keyhort administrator"),
       ),
     ).toBe(true);
+  });
+
+  it("dispatches API identity disable state", async () => {
+    const admin = fakeAdmin();
+    const input = Readable.from([
+      `${JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: {
+          name: "admin_set_api_key_disabled",
+          arguments: { api_key_id: "api_one", disabled: true },
+        },
+      })}\n`,
+    ]);
+    const output = new PassThrough();
+    let body = "";
+    output.on("data", (chunk) => (body += chunk.toString()));
+
+    await serveAdminMCP(input, output, admin);
+
+    expect(admin.setAPIKeyDisabled).toHaveBeenCalledWith("api_one", true);
+    expect(JSON.parse(body).result.structuredContent).toEqual({ ok: true });
   });
 
   it("dispatches full secret input without altering it", async () => {
@@ -63,7 +87,7 @@ describe("admin MCP", () => {
       .trim()
       .split("\n")
       .map((line) => JSON.parse(line));
-    expect(responses[0].result.tools).toHaveLength(11);
+    expect(responses[0].result.tools).toHaveLength(12);
     expect(responses[1].result.structuredContent).toEqual({ ok: true });
   });
 });
@@ -83,6 +107,7 @@ function fakeAdmin() {
     view: vi.fn(async () => ({ revision: 0, api_keys: [], secrets: [] })),
     createAPIKey: vi.fn(async (_name: string) => "credential"),
     renameAPIKey: vi.fn(async () => undefined),
+    setAPIKeyDisabled: vi.fn(async () => undefined),
     revokeAPIKey: vi.fn(async () => undefined),
     upsertSecret: vi.fn(async () => undefined),
     deleteSecret: vi.fn(async () => undefined),

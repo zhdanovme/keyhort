@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 getkey() {
   local secret_id="${1-}"
   shift || return 2
@@ -18,3 +20,7 @@ getkey() {
   fi
   command keyhort-client-inject-env exec --reason "$reason" --secret "$secret_id" -- "$@"
 }
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  getkey "$@"
+fi

@@ -50,6 +50,18 @@ export function renameAPIKey(
   state.revision++;
 }
 
+export function setAPIKeyDisabled(
+  state: State,
+  apiKeyID: string,
+  disabled: boolean,
+): void {
+  const apiKey = state.api_keys.find((item) => item.api_key_id === apiKeyID);
+  if (!apiKey) throw new Error(`API key ${JSON.stringify(apiKeyID)} not found`);
+  if ((apiKey.disabled ?? false) === disabled) return;
+  apiKey.disabled = disabled;
+  state.revision++;
+}
+
 export function revokeAPIKey(
   master: Uint8Array,
   state: State,

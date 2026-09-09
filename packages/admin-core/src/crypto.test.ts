@@ -166,5 +166,9 @@ describe("Keyhort protocol cryptography", () => {
       "production deploy",
     );
     expect(() => normalizeRetrieveReason("bad\nreason")).toThrow("control");
+    expect(normalizeRetrieveReason("я".repeat(140))).toHaveLength(140);
+    expect(() => normalizeRetrieveReason("a".repeat(141))).toThrow(
+      "1-140 characters",
+    );
   });
 });

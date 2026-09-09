@@ -97,7 +97,7 @@ export function validateStateShape(state: State): void {
   for (const apiKey of state.api_keys) {
     assertObject(
       apiKey,
-      ["api_key_id", "name", "signing_public_key"],
+      ["api_key_id", "name", "disabled", "signing_public_key"],
       "API key",
     );
     if (
@@ -108,6 +108,9 @@ export function validateStateShape(state: State): void {
       apiIDs.has(apiKey.api_key_id)
     ) {
       throw new Error("invalid or duplicate API key");
+    }
+    if (apiKey.disabled !== undefined && typeof apiKey.disabled !== "boolean") {
+      throw new Error("invalid API key disabled state");
     }
     if (apiKey.name !== undefined) {
       if (

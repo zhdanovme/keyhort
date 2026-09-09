@@ -81,6 +81,31 @@ describe("inject-env client", () => {
       ),
     ).resolves.toBeUndefined();
   });
+
+  it("warns before overwriting a mapped parent environment variable", async () => {
+    const warnings: string[] = [];
+    const retriever = { retrieve: vi.fn(async () => "new-secret") };
+    await execute(
+      retriever,
+      { env: { github: "GITHUB_TOKEN" } },
+      "run tests",
+      ["github"],
+      [
+        process.execPath,
+        "-e",
+        "if (process.env.GITHUB_TOKEN !== 'new-secret') process.exit(2)",
+      ],
+      {
+        environment: { GITHUB_TOKEN: "old-secret" },
+        onWarning: (warning) => warnings.push(warning),
+      },
+    );
+    expect(warnings).toEqual([
+      'environment variable "GITHUB_TOKEN" is already set; overwriting it with secret "github"',
+    ]);
+    expect(warnings.join(" ")).not.toContain("old-secret");
+    expect(warnings.join(" ")).not.toContain("new-secret");
+  });
 });
 
 function temporaryDirectory(): string {

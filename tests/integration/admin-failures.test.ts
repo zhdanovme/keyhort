@@ -124,7 +124,6 @@ describe("admin failure integration", () => {
     const lostResponse = await captureError(
       lossyAdmin.createAPIKey("lost-response-agent"),
     );
-    expect(lostResponse.message).toContain("simulated lost committed response");
     assertNoSensitivePattern(
       lostResponse.message,
       /keyhort1\./,

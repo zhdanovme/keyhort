@@ -20,7 +20,7 @@ Keyhort разделяет обнаружение секрета и его ис�
 
 ## Operating Context
 
-Администратор разворачивает Vault, инициализирует его через Browser Admin, создаёт API identity, сохраняет секрет и выдаёт grant. По умолчанию agent-host подключает `keyhort-client-mcp`: агент видит granted IDs и descriptions через `list_keys` и сохраняет созданные им значения как identity-owned pending secrets через `save_key`. Для использования существующего значения в программе опциональный `keyhort-client-inject-env` читает локальный mapping `secret_id → env_name` из `agent.toml` и инжектирует секрет в child process.
+Администратор разворачивает Vault, инициализирует его через Browser Admin, создаёт API identity, сохраняет секрет и выдаёт grant. По умолчанию agent-host подключает `keyhort-client-mcp`: агент видит granted IDs и descriptions через `list_keys` и сохраняет созданные им значения как identity-owned pending secrets через `save_key`. Для использования существующего значения Bash helper `getkey` делегирует в `keyhort-client-inject-env`, который читает локальный mapping `secret_id → env_name` из `agent.toml` и инжектирует секрет в child process.
 
 ## Capabilities and Constraints
 

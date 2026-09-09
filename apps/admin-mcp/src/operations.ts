@@ -14,6 +14,7 @@ export interface AdminOperations {
   view(): Promise<StateView>;
   createAPIKey(name: string): Promise<string>;
   renameAPIKey(apiKeyID: string, name: string): Promise<void>;
+  setAPIKeyDisabled(apiKeyID: string, disabled: boolean): Promise<void>;
   revokeAPIKey(apiKeyID: string): Promise<void>;
   upsertSecret(secretID: string, input: SecretInput): Promise<void>;
   deleteSecret(secretID: string): Promise<void>;

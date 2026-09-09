@@ -513,7 +513,8 @@ stdin/stdout/stderr passthrough.
 
 **AC:** child MUST стартовать ровно один раз и получить exact value только в mapped
 env; inherited variable того же имени MUST быть заменена; `KEYHORT_URL` и
-`KEYHORT_API_KEY` MUST отсутствовать в child; parent environment MUST не измениться.
+`KEYHORT_API_KEY` MUST отсутствовать в child; parent environment MUST не измениться;
+замена inherited variable MUST создать warning без старого и нового value.
 
 #### `AGT-03` — all-mapped `exec` атомарен (`EI`)
 
@@ -580,9 +581,9 @@ wrapper MUST не иметь собственного crypto/raw-value path.
 содержать только IDs/descriptions; save result MUST содержать metadata, но не value,
 и создать pending secret по тем же правилам, что `CC save`; instructions MUST
 предупреждать, что MCP input/transcript может сохранить plaintext, предлагать
-`--env/--stdin` как transcript-free путь и направлять retrieval к `getkey` с
-обязательным reason. Raw-value/exec/decrypt tools MUST отсутствовать; invalid calls
-MUST вернуть корректную JSON-RPC error без crash.
+`--env/--stdin` как transcript-free путь и направлять retrieval к Bash helper
+`getkey` с обязательным reason. Raw-value/exec/decrypt tools MUST отсутствовать;
+invalid calls MUST вернуть корректную JSON-RPC error без crash.
 
 #### `AGT-10` — revoked identity и изменённые grants применяются немедленно (`CC`, `CM`, `EI`, `GK`)
 

@@ -221,9 +221,11 @@ percent-encoded secret IDs запрещены. GET body пуст, его SHA-256
 Master signature проверяется public key, однократно установленным при bootstrap
 Vault; API signature — public key из текущего snapshot.
 
-Value retrieval дополнительно требует `Keyhort-Retrieve-Reason`. Для него client
-подписывает отдельный domain-separated message `KEYHORT-RETRIEVE1`, включающий hash
-reason после hash body. Audit сохраняет обязательные `actor_name` и `reason`.
+Value retrieval дополнительно требует `Keyhort-Retrieve-Reason`: reason должен
+объяснять конкретную операцию, для которой нужен plaintext, и быть длиной 1–140
+символов. Для него client подписывает отдельный domain-separated message
+`KEYHORT-RETRIEVE1`, включающий hash reason после hash body. Audit сохраняет
+обязательные `actor_name` и `reason`.
 
 Два bootstrap-состояния переиспользуют те же state endpoints: пустой Vault отвечает
 на unsigned `GET /v1/state` revision-0 snapshot с
@@ -283,8 +285,9 @@ keys. После выдачи plaintext agent runtime может его проч
    operation отсутствует.
 9. Новая API identity имеет уникальное short name; UI/MCP/audit показывают name как
    primary label при сохранении technical ID для протокола.
-10. Каждый value retrieval содержит signed non-empty reason, который durable audit
-    сохраняет вместе с identity name до allowed response.
+10. Каждый value retrieval содержит signed reason длиной 1–140 символов с описанием
+    конкретной операции; durable audit сохраняет его вместе с identity name до
+    allowed response.
 
 Компонентные критерии находятся в [admin](admin.md), [Vault](vault.md) и
 [agent](agent.md).

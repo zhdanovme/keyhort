@@ -116,6 +116,24 @@ export const adminTools: ToolDefinition[] = [
     true,
   ),
   tool(
+    "admin_set_api_key_disabled",
+    "Disable or re-enable an API identity without changing its grants or credential.",
+    objectSchema(
+      {
+        api_key_id: stringSchema("API identity to update."),
+        disabled: {
+          type: "boolean",
+          description: "True to disable authentication; false to re-enable it.",
+        },
+      },
+      ["api_key_id", "disabled"],
+    ),
+    false,
+    false,
+    true,
+    true,
+  ),
+  tool(
     "admin_revoke_api_key",
     "Revoke an API identity and remove it from every recipient set.",
     objectSchema({ api_key_id: stringSchema("API identity to revoke.") }, [

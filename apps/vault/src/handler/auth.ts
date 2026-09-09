@@ -11,7 +11,7 @@ export function verifyAPI(
   body: Uint8Array,
 ): boolean {
   const apiKey = state.api_keys.find((item) => item.api_key_id === actor);
-  if (!apiKey) return false;
+  if (!apiKey || apiKey.disabled === true) return false;
   try {
     return verifyRequest(
       signature,
@@ -37,6 +37,12 @@ export function verifyRetrieveAPI(
 ): { trusted: boolean; actorName: string } {
   const apiKey = state.api_keys.find((item) => item.api_key_id === actor);
   if (!apiKey) return { trusted: false, actorName: actor };
+  if (apiKey.disabled === true) {
+    return {
+      trusted: false,
+      actorName: apiKey.name ?? apiKey.api_key_id,
+    };
+  }
   let trusted = false;
   try {
     trusted = verifyRetrieveRequest(

@@ -117,7 +117,8 @@ Vault проверяет signature до авторизации actor type. `mast
 ### `GET /v1/secrets/{secretId}`
 
 - Требует signature существующего API identity.
-- Требует `Keyhort-Retrieve-Reason`: 1–256 UTF-8 bytes без control characters.
+- Требует `Keyhort-Retrieve-Reason`: 1–140 символов без control characters; reason
+  должен объяснять конкретную операцию, для которой нужен plaintext.
   Reason входит в retrieve-specific signature и не может быть заменён прокси.
 - Из одного consistent snapshot ищет secret и recipient entry.
 - Missing secret и missing grant оба возвращают `404`.

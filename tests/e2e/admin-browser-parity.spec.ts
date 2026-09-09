@@ -98,12 +98,12 @@ test("[PAR-01][BR-02] Browser creates, Admin MCP changes, and no privileged back
   );
 
   await page.getByRole("button", { name: "Refresh admin view" }).click();
-  await expect(page.getByText("alpha changed by mcp")).toBeVisible();
-  await expect(page.getByText("2 recipient(s)")).toBeVisible();
-  await page
-    .locator("li", { has: page.getByRole("button", { name: /alpha/ }) })
-    .getByRole("button", { name: "Delete" })
-    .click();
+  await expect(
+    page.locator(".access-panel").getByText("alpha changed by mcp"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Access matrix" }).click();
+  await page.getByRole("button", { name: "Delete alpha" }).click();
+  await page.getByRole("button", { name: "Apply changes" }).click();
   await expect(page.getByText("alpha changed by mcp")).toHaveCount(0);
   const afterDelete = asState(await mcp.tool("admin_get_state"));
   expect(afterDelete.revision).toBe(5);
@@ -146,19 +146,19 @@ test("[PAR-02] Admin MCP creates, Browser changes, and Browser adopts pending", 
   const browserCredential = await createBrowserIdentity(page, "browser-agent");
   const browserAPI = parseAPICredential(browserCredential);
 
-  await page.getByRole("button", { name: /managed created by mcp/ }).click();
-  await page.getByLabel("Description").fill("managed changed by browser");
-  await page.getByRole("checkbox", { name: /browser-agent/ }).check();
-  await page.getByRole("button", { name: "Save encrypted key" }).click();
-  await expect(
-    page.getByRole("button", { name: /managed managed changed by browser/ }),
-  ).toBeVisible();
+  await page
+    .getByRole("checkbox", { name: `managed access for ${browserAPI.id}` })
+    .check();
+  await page.getByRole("button", { name: "Apply changes" }).click();
+  await expect(page.getByRole("button", { name: "Apply changes" })).toHaveCount(
+    0,
+  );
   const browserState = asState(await mcp.tool("admin_get_state"));
   expect(browserState.revision).toBe(4);
   expect(browserState.secrets).toContainEqual(
     expect.objectContaining({
       id: "managed",
-      description: "managed changed by browser",
+      description: "created by mcp",
       recipients: [browserAPI.id, mcpAPI.id].sort(),
     }),
   );
@@ -178,16 +178,16 @@ test("[PAR-02] Admin MCP creates, Browser changes, and Browser adopts pending", 
   await mcpClient.save("pending", "pending from mcp identity", pendingValue);
   await page.getByRole("button", { name: "Refresh admin view" }).click();
   await page
-    .getByRole("button", { name: /pending pending from mcp identity/ })
-    .click();
-  await page.getByRole("checkbox", { name: /mcp-agent/ }).uncheck();
-  await page.getByRole("checkbox", { name: /browser-agent/ }).check();
-  await page.getByRole("button", { name: "Save encrypted key" }).click();
-  await expect(
-    page.getByRole("button", {
-      name: /pending pending from mcp identity 1 recipient/,
-    }),
-  ).toBeVisible();
+    .getByRole("checkbox", { name: `pending access for ${mcpAPI.id}` })
+    .uncheck();
+  await page
+    .getByRole("checkbox", { name: `pending access for ${browserAPI.id}` })
+    .check();
+  await page.getByRole("button", { name: "Apply changes" }).click();
+  await expect(page.getByRole("button", { name: "Apply changes" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByText("pending from mcp identity")).toBeVisible();
 
   const adoptedState = asState(await mcp.tool("admin_get_state"));
   expect(adoptedState.revision).toBe(6);
@@ -204,5 +204,42 @@ test("[PAR-02] Admin MCP creates, Browser changes, and Browser adopts pending", 
   ).resolves.toBe(pendingValue);
   await expect(mcpClient.retrieve("pending", "owner removed")).rejects.toThrow(
     "404",
+  );
+});
+
+test("[PAR-03] Browser disables and re-enables an API identity without losing grants", async ({
+  page,
+}) => {
+  const fixture = await startFixture();
+  await connectBrowser(page, fixture.web.origin, fixture.vault.url);
+  await bootstrapBrowser(page);
+  const credential = await createBrowserIdentity(page, "browser-agent");
+  await createBrowserSecret(page, {
+    id: "deploy",
+    description: "deploy credential",
+    value: "disable-roundtrip-value",
+    recipients: ["browser-agent"],
+  });
+
+  const client = new KeyhortClient(fixture.vault.url, credential);
+  await expect(client.retrieve("deploy", "before disable")).resolves.toBe(
+    "disable-roundtrip-value",
+  );
+
+  const identityColumn = page.locator("thead th", { hasText: "browser-agent" });
+  await identityColumn
+    .getByRole("button", { name: "Disable browser-agent" })
+    .click();
+  await expect(identityColumn.getByText("Disabled")).toBeVisible();
+  await expect(client.retrieve("deploy", "while disabled")).rejects.toThrow(
+    "401",
+  );
+
+  await identityColumn
+    .getByRole("button", { name: "Enable browser-agent" })
+    .click();
+  await expect(identityColumn.getByText("Disabled")).toHaveCount(0);
+  await expect(client.retrieve("deploy", "after enable")).resolves.toBe(
+    "disable-roundtrip-value",
   );
 });

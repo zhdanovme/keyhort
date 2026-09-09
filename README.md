@@ -33,7 +33,8 @@ flowchart LR
 
 Client MCP is the default agent-host interface. It lets an agent discover granted
 key IDs and save its own pending secrets, but never returns an existing value.
-Using an existing value is a separate, optional env-injection operation.
+Using an existing value is a separate env-injection operation exposed by the
+`getkey` Bash helper.
 
 ## Set up Keyhort
 
@@ -145,16 +146,19 @@ keyhort-client-inject-env exec \
   -- gh repo view
 ```
 
-Or use the shorter shell wrapper:
+The public `keyhort-mcp` package also installs the shorter Bash helper:
 
 ```bash
-source apps/client-inject-env/getkey.bash
 getkey github --reason "access the repository" -- gh repo view
 ```
 
+The reason must describe the specific operation that needs the key and be no longer
+than 140 characters.
+
 Keyhort does not print the secret. `KEYHORT_URL` and `KEYHORT_API_KEY` are removed
 from the child environment, while `GITHUB_TOKEN` is available only to the command
-and its descendants.
+and its descendants. If `GITHUB_TOKEN` already exists, the client writes a warning
+without either value and then overwrites it according to the TOML mapping.
 
 ## Security boundaries
 

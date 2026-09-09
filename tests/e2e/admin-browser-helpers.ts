@@ -76,10 +76,12 @@ export async function createBrowserIdentity(
   page: Page,
   name: string,
 ): Promise<string> {
+  await page.getByRole("button", { name: "Access matrix" }).click();
+  await page.getByRole("button", { name: "New key" }).click();
   await page.getByTestId("api-key-name").fill(name);
-  await page.getByRole("button", { name: "Create API key" }).click();
+  await page.getByRole("button", { name: "Create identity" }).click();
   const credential = page.getByTestId("credential");
-  await expect(credential).toBeVisible();
+  await expect(credential).toHaveText(/keyhort1/);
   return (await credential.textContent())?.trim() ?? "";
 }
 
@@ -92,15 +94,18 @@ export async function createBrowserSecret(
     recipients: string[];
   },
 ) {
+  await page.getByRole("button", { name: "Access matrix" }).click();
   await page.getByLabel("String ID").fill(input.id);
   await page.getByLabel("Description").fill(input.description);
   await page
-    .locator('form.secret-form input[type="password"]')
+    .locator('.matrix-secret-create input[type="password"]')
     .fill(input.value);
   for (const recipient of input.recipients)
     await page.getByRole("checkbox", { name: new RegExp(recipient) }).check();
-  await page.getByRole("button", { name: "Save encrypted key" }).click();
-  await expect(page.getByText(input.description)).toBeVisible();
+  await page.getByRole("button", { name: "Save secret" }).click();
+  await expect(
+    page.locator(".access-panel").getByText(input.description),
+  ).toBeVisible();
 }
 
 export function expectNetworkBoundary(
@@ -131,7 +136,7 @@ export function expectNetworkBoundary(
 
 export interface StateView {
   revision: number;
-  api_keys: Array<{ id: string; name: string }>;
+  api_keys: Array<{ id: string; name: string; disabled: boolean }>;
   secrets: Array<{
     id: string;
     description: string;

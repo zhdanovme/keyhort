@@ -1,5 +1,6 @@
 .audit-panel {
   grid-column: 1 / -1;
+  min-width: 0;
 }
 .audit-table-wrap {
   margin-top: 1.2rem;
@@ -21,7 +22,7 @@
 }
 .audit-table-wrap th {
   color: var(--muted);
-  background: #0b0e0b;
+  background: #14243a;
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -50,8 +51,8 @@
   font-size: 0.72rem;
 }
 .audit-result--allowed {
-  color: var(--lime);
-  border-color: #69813a;
+  color: var(--signal);
+  border-color: #4b806f;
 }
 .audit-result--denied,
 .audit-result--not_found,
@@ -59,17 +60,4 @@
 .audit-result--invalid_signature {
   color: var(--red);
   border-color: #713b35;
-}
-
-@media (max-width: 760px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-  .secret-main {
-    grid-template-columns: 1fr;
-    gap: 0.25rem;
-  }
-  .local-badge {
-    display: none;
-  }
 }

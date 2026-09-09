@@ -15,4 +15,5 @@ playwright-report/
 !.env.example
 *.log
 .codex
-.dev-tasks
+.impeccable
+.dev-tasks/

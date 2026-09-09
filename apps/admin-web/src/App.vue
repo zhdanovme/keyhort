@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import APIKeysPanel from "./components/APIKeysPanel.vue";
+import { ref } from "vue";
+import AccessMatrixPanel from "./components/AccessMatrixPanel.vue";
 import AuditPanel from "./components/AuditPanel.vue";
 import MasterKeyPanel from "./components/MasterKeyPanel.vue";
-import SecretsPanel from "./components/SecretsPanel.vue";
 import VaultSetup from "./components/VaultSetup.vue";
 import { useAdminConsole } from "./composables/useAdminConsole";
 
@@ -16,7 +16,6 @@ const {
   credentialName,
   issuedMasterKey,
   apiKeyName,
-  renamedAPIKeys,
   savedVaultURLs,
   vaultURL,
   enteredMasterKey,
@@ -24,7 +23,6 @@ const {
   description,
   value,
   recipients,
-  editing,
   canSaveSecret,
   perform,
   connectVault,
@@ -33,15 +31,19 @@ const {
   unlockVault,
   refreshState,
   createAPIKey,
-  renameAPIKey,
-  revokeAPIKey,
+  setAPIKeyDisabled,
   clearCredential,
-  editSecret,
-  resetSecretForm,
   saveSecret,
-  deleteSecret,
+  applyMatrixChanges,
   apiName,
 } = useAdminConsole();
+
+type AdminPage = "matrix" | "audit";
+const activePage = ref<AdminPage>("matrix");
+
+function selectPage(page: AdminPage) {
+  activePage.value = page;
+}
 </script>
 
 <template>
@@ -52,7 +54,22 @@ const {
         <p class="eyebrow">Browser master console</p>
         <h1>Keyhort</h1>
       </div>
-      <span class="local-badge">Direct to Vault</span>
+      <div v-if="status?.unlocked" class="header-session">
+        <span class="vault-status">
+          <strong>Vault unlocked</strong>
+          <code>{{ status.vault_url }}</code>
+        </span>
+        <div class="actions">
+          <button
+            class="secondary"
+            :disabled="busy"
+            @click="perform(refreshState)"
+          >
+            Refresh admin view
+          </button>
+          <button class="secondary" @click="changeVault">Change Vault</button>
+        </div>
+      </div>
     </header>
 
     <div v-if="error" class="alert" role="alert">{{ error }}</div>
@@ -77,62 +94,62 @@ const {
         @hide="issuedMasterKey = ''"
       />
 
-      <section class="bootstrap panel">
-        <div>
-          <p class="eyebrow">Vault unlocked</p>
-          <code>{{ status.vault_url }}</code>
+      <nav class="admin-nav" aria-label="Admin pages">
+        <button
+          class="admin-tab"
+          :class="{ active: activePage === 'matrix' }"
+          :aria-current="activePage === 'matrix' ? 'page' : undefined"
+          @click="selectPage('matrix')"
+        >
+          Access matrix
+        </button>
+        <button
+          class="admin-tab"
+          :class="{ active: activePage === 'audit' }"
+          :aria-current="activePage === 'audit' ? 'page' : undefined"
+          @click="selectPage('audit')"
+        >
+          Audit
+        </button>
+      </nav>
+
+      <div v-if="state" class="admin-workspace">
+        <div v-show="activePage === 'matrix'" class="matrix-stack">
+          <AccessMatrixPanel
+            v-model:apiKeyName="apiKeyName"
+            v-model:secretID="secretID"
+            v-model:description="description"
+            v-model:value="value"
+            v-model:recipients="recipients"
+            :secrets="state.secrets"
+            :api-keys="state.api_keys"
+            :busy="busy"
+            :credential="credential"
+            :credential-name="credentialName"
+            :can-save-secret="canSaveSecret"
+            :api-name="apiName"
+            @apply="applyMatrixChanges"
+            @create-api-key="createAPIKey"
+            @clear-credential="clearCredential"
+            @save-secret="saveSecret"
+            @toggle-api-key="setAPIKeyDisabled"
+          />
         </div>
-      </section>
 
-      <div class="toolbar">
-        <span v-if="state">Vault revision {{ state.revision }}</span>
-        <div class="actions">
-          <button
-            class="secondary"
-            :disabled="busy"
-            @click="perform(refreshState)"
-          >
-            Refresh admin view
-          </button>
-          <button class="secondary" @click="changeVault">Change Vault</button>
-        </div>
-      </div>
-
-      <div v-if="state" class="grid">
-        <APIKeysPanel
-          v-model:apiKeyName="apiKeyName"
-          v-model:renamedAPIKeys="renamedAPIKeys"
-          :api-keys="state.api_keys"
-          :busy="busy"
-          :credential="credential"
-          :credential-name="credentialName"
-          @create="createAPIKey"
-          @rename="renameAPIKey"
-          @revoke="revokeAPIKey"
-          @clear-credential="clearCredential"
-        />
-
-        <SecretsPanel
-          v-model:secretID="secretID"
-          v-model:description="description"
-          v-model:value="value"
-          v-model:recipients="recipients"
-          v-model:editing="editing"
-          :secrets="state.secrets"
-          :api-keys="state.api_keys"
-          :busy="busy"
-          :can-save="canSaveSecret"
-          :api-name="apiName"
-          @edit="editSecret"
-          @delete="deleteSecret"
-          @save="saveSecret"
-          @reset="resetSecretForm"
-        />
-
-        <AuditPanel :events="auditEvents" />
+        <AuditPanel v-if="activePage === 'audit'" :events="auditEvents" />
       </div>
     </template>
 
     <div v-else class="loading">Loading admin console…</div>
+
+    <footer>
+      <a
+        href="https://github.com/zhdanovme/keyhort"
+        target="_blank"
+        rel="noreferrer"
+      >
+        GitHub
+      </a>
+    </footer>
   </main>
 </template>

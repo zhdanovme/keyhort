@@ -13,6 +13,12 @@ export interface Config {
   env: Record<string, string>;
 }
 
+export interface ExecuteOptions {
+  environment?: NodeJS.ProcessEnv;
+  signal?: AbortSignal;
+  onWarning?: (warning: string) => void;
+}
+
 export function loadConfig(path: string): Config {
   let source: string;
   try {
@@ -70,10 +76,7 @@ export async function execute(
   reason: string,
   secretIDs: string[],
   command: string[],
-  options: {
-    environment?: NodeJS.ProcessEnv;
-    signal?: AbortSignal;
-  } = {},
+  options: ExecuteOptions = {},
 ): Promise<void> {
   if (command.length === 0) throw new Error("command is required");
   validateConfig(config);
@@ -99,9 +102,19 @@ export async function execute(
       );
     }
   }
+  const environment = options.environment ?? process.env;
+  const warn = options.onWarning ?? console.error;
+  for (const secretID of secretIDs) {
+    const environmentName = config.env[secretID];
+    if (environment[environmentName] !== undefined) {
+      warn(
+        `environment variable ${JSON.stringify(environmentName)} is already set; overwriting it with secret ${JSON.stringify(secretID)}`,
+      );
+    }
+  }
   await new Promise<void>((resolve, reject) => {
     const child = spawn(command[0], command.slice(1), {
-      env: childEnvironment(options.environment ?? process.env, injected),
+      env: childEnvironment(environment, injected),
       stdio: "inherit",
       signal: options.signal,
     });

@@ -46,7 +46,7 @@ describe("AdminSession", () => {
     });
     expect(await admin.view()).toEqual({
       revision: 3,
-      api_keys: [{ id: apiKeyID, name: "ci-production" }],
+      api_keys: [{ id: apiKeyID, name: "ci-production", disabled: false }],
       secrets: [
         {
           id: "github",
@@ -75,6 +75,44 @@ describe("AdminSession", () => {
     });
     await admin.deleteSecret("github");
     expect(await admin.view()).toMatchObject({ revision: 5, secrets: [] });
+  });
+
+  it("disables and re-enables an API identity without removing its grants", async () => {
+    const vault = new MemoryVault();
+    const admin = new AdminSession(vault.fetch);
+    await admin.connect("http://vault.test");
+    await admin.bootstrap();
+    const credential = await admin.createAPIKey("toggle-agent");
+    const apiKeyID = credential.split(".")[1];
+    await admin.upsertSecret("github", {
+      description: "repository token",
+      value: "secret-value",
+      recipients: [apiKeyID],
+    });
+
+    await admin.setAPIKeyDisabled(apiKeyID, true);
+    expect(await admin.view()).toMatchObject({
+      revision: 3,
+      api_keys: [{ id: apiKeyID, name: "toggle-agent", disabled: true }],
+      secrets: [{ recipients: [apiKeyID] }],
+    });
+    expect(vault.serializedState()).toContain('"disabled":true');
+
+    await admin.setAPIKeyDisabled(apiKeyID, true);
+    expect((await admin.view()).revision).toBe(3);
+
+    await admin.setAPIKeyDisabled(apiKeyID, false);
+    expect(await admin.view()).toMatchObject({
+      revision: 4,
+      api_keys: [{ id: apiKeyID, disabled: false }],
+      secrets: [{ recipients: [apiKeyID] }],
+    });
+
+    const beforeFailure = await admin.view();
+    await expect(admin.setAPIKeyDisabled("api_unknown", true)).rejects.toThrow(
+      "not found",
+    );
+    await expect(admin.view()).resolves.toEqual(beforeFailure);
   });
 
   it("requires a value for a new secret and rejects unknown recipients", async () => {

@@ -48,6 +48,13 @@ export async function callTool(
         );
         result = { ok: true };
         break;
+      case "admin_set_api_key_disabled":
+        await admin.setAPIKeyDisabled(
+          stringValue(args.api_key_id, "api_key_id"),
+          booleanValue(args.disabled, "disabled"),
+        );
+        result = { ok: true };
+        break;
       case "admin_revoke_api_key":
         await admin.revokeAPIKey(stringValue(args.api_key_id, "api_key_id"));
         result = { ok: true };
@@ -107,6 +114,11 @@ function noArguments(args: Record<string, unknown>): void {
 
 function stringValue(value: unknown, name: string): string {
   if (typeof value !== "string") throw new Error(`${name} must be a string`);
+  return value;
+}
+
+function booleanValue(value: unknown, name: string): boolean {
+  if (typeof value !== "boolean") throw new Error(`${name} must be a boolean`);
   return value;
 }
 

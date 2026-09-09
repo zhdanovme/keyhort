@@ -1,11 +1,5 @@
 import { computed, onMounted, ref } from "vue";
-import {
-  api,
-  type AuditEvent,
-  type Secret,
-  type SessionStatus,
-  type State,
-} from "../api";
+import { api, type AuditEvent, type SessionStatus, type State } from "../api";
 
 const vaultURLStorageKey = "keyhort.vault-urls";
 
@@ -19,7 +13,6 @@ export function useAdminConsole() {
   const credentialName = ref("");
   const issuedMasterKey = ref("");
   const apiKeyName = ref("");
-  const renamedAPIKeys = ref<Record<string, string>>({});
   const savedVaultURLs = ref(loadVaultURLs());
   const vaultURL = ref("");
   const enteredMasterKey = ref("");
@@ -27,13 +20,12 @@ export function useAdminConsole() {
   const description = ref("");
   const value = ref("");
   const recipients = ref<string[]>([]);
-  const editing = ref(false);
 
   const canSaveSecret = computed(() => {
     return (
       /^[a-z][a-z0-9_-]{0,63}$/.test(secretID.value) &&
       description.value.trim() !== "" &&
-      (editing.value || value.value !== "")
+      value.value !== ""
     );
   });
 
@@ -117,18 +109,9 @@ export function useAdminConsole() {
     });
   }
 
-  async function renameAPIKey(id: string) {
+  async function setAPIKeyDisabled(id: string, disabled: boolean) {
     await perform(async () => {
-      await api.renameAPIKey(id, (renamedAPIKeys.value[id] ?? "").trim());
-      delete renamedAPIKeys.value[id];
-      await refreshState();
-    });
-  }
-
-  async function revokeAPIKey(id: string) {
-    await perform(async () => {
-      await api.revokeAPIKey(id);
-      clearCredential();
+      await api.setAPIKeyDisabled(id, disabled);
       await refreshState();
     });
   }
@@ -138,20 +121,11 @@ export function useAdminConsole() {
     credentialName.value = "";
   }
 
-  function editSecret(secret: Secret) {
-    secretID.value = secret.id;
-    description.value = secret.description;
-    value.value = "";
-    recipients.value = [...secret.recipients];
-    editing.value = true;
-  }
-
   function resetSecretForm() {
     secretID.value = "";
     description.value = "";
     value.value = "";
     recipients.value = [];
-    editing.value = false;
   }
 
   async function saveSecret() {
@@ -159,7 +133,7 @@ export function useAdminConsole() {
       const input = {
         description: description.value.trim(),
         recipients: recipients.value,
-        ...(value.value === "" && editing.value ? {} : { value: value.value }),
+        value: value.value,
       };
       await api.saveSecret(secretID.value, input);
       resetSecretForm();
@@ -167,10 +141,27 @@ export function useAdminConsole() {
     });
   }
 
-  async function deleteSecret(id: string) {
+  async function applyMatrixChanges(changes: {
+    accessChanges: Array<{ secretId: string; recipients: string[] }>;
+    deletedSecretIds: string[];
+  }) {
+    const deletedSecretIDs = new Set(changes.deletedSecretIds);
     await perform(async () => {
-      await api.deleteSecret(id);
-      if (secretID.value === id) resetSecretForm();
+      for (const change of changes.accessChanges) {
+        if (deletedSecretIDs.has(change.secretId)) continue;
+        const secret = state.value?.secrets.find(
+          (item) => item.id === change.secretId,
+        );
+        if (!secret) continue;
+        await api.saveSecret(secret.id, {
+          description: secret.description,
+          recipients: change.recipients,
+        });
+      }
+      for (const deletedID of changes.deletedSecretIds) {
+        await api.deleteSecret(deletedID);
+        if (secretID.value === deletedID) resetSecretForm();
+      }
       await refreshState();
     });
   }
@@ -190,7 +181,6 @@ export function useAdminConsole() {
     credentialName,
     issuedMasterKey,
     apiKeyName,
-    renamedAPIKeys,
     savedVaultURLs,
     vaultURL,
     enteredMasterKey,
@@ -198,7 +188,6 @@ export function useAdminConsole() {
     description,
     value,
     recipients,
-    editing,
     canSaveSecret,
     perform,
     connectVault,
@@ -207,13 +196,10 @@ export function useAdminConsole() {
     unlockVault,
     refreshState,
     createAPIKey,
-    renameAPIKey,
-    revokeAPIKey,
+    setAPIKeyDisabled,
     clearCredential,
-    editSecret,
-    resetSecretForm,
     saveSecret,
-    deleteSecret,
+    applyMatrixChanges,
     apiName,
   };
 

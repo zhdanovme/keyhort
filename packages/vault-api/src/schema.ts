@@ -101,6 +101,8 @@ export interface components {
             api_key_id: string;
             /** @description Required for newly created identities; absent only on legacy records. */
             name?: string;
+            /** @description When true, the identity remains configured but cannot authenticate. */
+            disabled?: boolean;
             signing_public_key: string;
         };
         RecipientRecord: {
@@ -246,7 +248,7 @@ export interface components {
         ActorRequired: string;
         Signature: string;
         SignatureRequired: string;
-        /** @description Authenticated 1-256 byte explanation of why plaintext is needed. */
+        /** @description Authenticated 1-140 character explanation of the specific operation that needs plaintext. */
         RetrieveReasonRequired: string;
         /** @description Required exactly once while bootstrapping an empty Vault. */
         MasterPublicKey: string;
@@ -386,7 +388,7 @@ export interface operations {
             header: {
                 "Keyhort-Actor": components["parameters"]["ActorRequired"];
                 "Keyhort-Signature": components["parameters"]["SignatureRequired"];
-                /** @description Authenticated 1-256 byte explanation of why plaintext is needed. */
+                /** @description Authenticated 1-140 character explanation of the specific operation that needs plaintext. */
                 "Keyhort-Retrieve-Reason": components["parameters"]["RetrieveReasonRequired"];
             };
             path: {

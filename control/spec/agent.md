@@ -59,7 +59,7 @@ keyhort-client-inject-env exec --reason "start application" -- ./my-server
 # Один secret.
 keyhort-client-inject-env exec --reason "clone private repository" --secret github -- some-command
 
-# Удобный shell wrapper той же операции.
+# Совместимый shell wrapper той же операции.
 getkey github --reason "clone private repository" -- some-command
 ```
 
@@ -68,8 +68,9 @@ getkey github --reason "clone private repository" -- some-command
 cache, decrypt-ит response, затем запускает
 ровно один child process с `env_name=value`. Обычные env vars наследуются как обычно,
 но `KEYHORT_API_KEY` и `KEYHORT_URL` всегда удаляются из child environment. Для mapped
-secret env client перезаписывает inherited value. Если mapping, request, decrypt или
-проверка хотя бы одного secret неуспешны, child не запускается.
+secret env client по правилам `[env]` перезаписывает inherited value и до spawn пишет
+warning с именами env и secret ID, но без старого или нового value. Если mapping,
+request, decrypt или проверка хотя бы одного secret неуспешны, child не запускается.
 
 Client не пишет credential/value в stdout/stderr, argv, error или telemetry и очищает
 свои buffers best effort после spawn. Он не может экспортировать variable обратно в
@@ -93,8 +94,10 @@ sequenceDiagram
 
 ## 4. `getkey`
 
-`getkey` — shell function или symlink/wrapper над compiled inject-env client;
-отдельного crypto implementation в Bash нет.
+`getkey` — Bash helper, поставляемый в public package `keyhort-mcp`. Он принимает ID,
+полученный через `list_keys`, и делегирует exact reason/command/args compiled
+`keyhort-client-inject-env`; отдельного TOML, network или crypto implementation в
+Bash нет. Сам MCP server `getkey` не выполняет и `agent.toml` не читает.
 
 ```bash
 getkey() {
@@ -200,8 +203,8 @@ sensitive MCP input и может сохраниться в MCP client или tr
 
 Инструменты execution, `get_secret`, `read_secret`, `decrypt` или любой raw-value
 result отсутствуют. Для использования ключа agent вызывает через свой обычный shell
-`getkey ID --reason PURPOSE -- COMMAND`. MCP не возвращает plaintext secret, однако plaintext вход
-`save_key` сознательно расширяет transcript exposure.
+`getkey ID --reason PURPOSE -- COMMAND`. MCP не возвращает plaintext secret, однако
+plaintext input `save_key` сознательно расширяет transcript exposure.
 
 ## 7. Инструкция, поставляемая агенту
 
@@ -209,8 +212,9 @@ Tool descriptions и project instruction должны содержать экв�
 
 > Сначала вызывай MCP tool `list_keys`, чтобы узнать доступные IDs и их назначения.
 > Для команды, которой нужен ключ, используй в терминале
-> `getkey ID --reason PURPOSE -- COMMAND`; reason обязан кратко объяснять конкретную
-> операцию и записывается в audit. Не проси и не пытайся вывести значение ключа. Не запускай
+> `getkey ID --reason PURPOSE -- COMMAND`; reason должен развёрнуто, но не более чем в
+> 140 символах объяснять, для какой конкретной операции нужен ключ, и записывается в
+> audit. Не проси и не пытайся вывести значение ключа. Не запускай
 > `env`, `printenv`, shell tracing (`set -x`) или команды, печатающие secret
 > environment. Передавай ключ целевой программе через объявленную env variable. Если
 > нужного ID нет в каталоге, сообщи об отсутствии доступа; не перебирай IDs. Считай
@@ -238,9 +242,10 @@ Environment credential проще provisioning, но может быть вид�
 environment предотвращает передачу client runtime config целевой программе по
 наследованию.
 
-MCP не участвует в retrieve/exec flow. `save_key` принимает plaintext только для
-локального шифрования, но MCP client/transcript может его сохранить. Это не устраняет
-и отдельный риск вывода значения дочерней программой, запущенной через `getkey`.
+MCP не участвует в retrieve/exec flow и не читает `agent.toml`. `save_key` принимает
+plaintext только для локального шифрования, но MCP client/transcript может его
+сохранить. Это не устраняет отдельный риск вывода значения дочерней программой,
+запущенной через Bash helper `getkey`.
 
 ## 9. Acceptance criteria
 
@@ -254,7 +259,7 @@ MCP не участвует в retrieve/exec flow. `save_key` принимает
 6. MCP работает только локально по stdio и объявляет `list_keys` и `save_key`.
 7. `list_keys` возвращает только строковые IDs и descriptions, но не env mapping,
    value ciphertext или plaintext.
-8. MCP agent получает явную инструкцию использовать ключ только через
+8. MCP agent получает явную инструкцию использовать ключ только через Bash helper
    `getkey ID --reason PURPOSE -- COMMAND`.
 9. Любая AEAD/identity/revision ошибка блокирует process launch.
 10. `KEYHORT_API_KEY` и `KEYHORT_URL` отсутствуют в environment каждого запущенного
@@ -263,5 +268,7 @@ MCP не участвует в retrieve/exec flow. `save_key` принимает
     stdin, шифрует локально и возвращает только ID/revision/status.
 12. MCP `save_key` принимает sensitive value, использует тот же encrypted pending
     flow и никогда не включает value в result или error.
-13. Каждый retrieve требует непустой authenticated reason; audit сохраняет reason и
-    human-readable API identity name.
+13. Каждый retrieve требует authenticated reason длиной 1–140 символов с описанием
+    конкретной операции; audit сохраняет reason и human-readable API identity name.
+14. Если mapped env уже существует, process injector предупреждает без раскрытия
+    старого/нового value и затем применяет mapping из `agent.toml`.

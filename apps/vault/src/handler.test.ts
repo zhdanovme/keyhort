@@ -80,6 +80,41 @@ describe("TypeScript Vault vertical slice", () => {
     ).resolves.toBe("second");
   });
 
+  it("rejects a disabled identity and restores its original credential after enable", async () => {
+    const fixture = await initializedFixture(true);
+    const client = new KeyhortClient(fixture.url, fixture.credential);
+    const identity = (await fixture.admin.view()).api_keys[0];
+
+    await expect(client.list()).resolves.toHaveLength(1);
+    await expect(
+      client.retrieve("github", "before identity disable"),
+    ).resolves.toBe("must-not-leak");
+
+    await fixture.admin.setAPIKeyDisabled(identity.id, true);
+    expect(await fixture.admin.view()).toMatchObject({
+      api_keys: [{ id: identity.id, disabled: true }],
+      secrets: [{ recipients: [identity.id] }],
+    });
+    await expect(client.list()).rejects.toThrow("401");
+    await expect(
+      client.retrieve("github", "while identity disabled"),
+    ).rejects.toThrow("401");
+    await expect(
+      client.save("pending", "disabled identity write", "value"),
+    ).rejects.toThrow("401");
+
+    await fixture.admin.setAPIKeyDisabled(identity.id, false);
+    await expect(client.list()).resolves.toEqual([
+      { id: "github", description: "GitHub token" },
+    ]);
+    await expect(
+      client.retrieve("github", "after identity enable"),
+    ).resolves.toBe("must-not-leak");
+    await expect(
+      client.save("pending", "enabled identity write", "value"),
+    ).resolves.toMatchObject({ saved: true });
+  });
+
   it("fails closed without returning ciphertext when durable audit fails", async () => {
     const fixture = await initializedFixture(true);
     const client = new KeyhortClient(fixture.url, fixture.credential);

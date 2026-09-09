@@ -4,7 +4,12 @@ set -euo pipefail
 task_tmp=$(mktemp -d)
 trap 'rm -rf -- "$task_tmp"' EXIT
 
-source "$(dirname "$0")/../../apps/client-inject-env/getkey.bash"
+getkey_wrapper="$(dirname "$0")/../../apps/mcp-dist/getkey.bash"
+if [[ ! -f "$getkey_wrapper" ]]; then
+  printf 'getkey wrapper is missing from the MCP distribution\n' >&2
+  exit 1
+fi
+source "$getkey_wrapper"
 
 if getkey github >"$task_tmp/no-command.out" 2>"$task_tmp/no-command.err"; then
   printf 'getkey without a command unexpectedly succeeded\n' >&2

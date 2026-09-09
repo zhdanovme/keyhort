@@ -250,7 +250,7 @@ describe("admin and lifecycle integration", () => {
     await expect(admin.view()).resolves.toEqual(afterDelete);
   });
 
-  it("[AGT-10] applies grant changes and identity revocation to an already-created client", async () => {
+  it("[AGT-10] applies grant, disable, enable, and revocation changes to an existing client", async () => {
     const { admin, vault } = await fixture.initialized();
     const credential = await admin.createAPIKey("live-agent");
     const api = parseAPICredential(credential);
@@ -281,6 +281,22 @@ describe("admin and lifecycle integration", () => {
     await expect(
       liveClient.retrieve("live-secret", "grant removed"),
     ).rejects.toThrow("404");
+
+    await admin.upsertSecret("live-secret", {
+      description: "live secret",
+      recipients: [api.id],
+    });
+    await admin.setAPIKeyDisabled(api.id, true);
+    expect(await admin.view()).toMatchObject({
+      api_keys: [{ id: api.id, disabled: true }],
+      secrets: [{ id: "live-secret", recipients: [api.id] }],
+    });
+    await expect(liveClient.list()).rejects.toThrow("401");
+
+    await admin.setAPIKeyDisabled(api.id, false);
+    await expect(liveClient.list()).resolves.toEqual([
+      { id: "live-secret", description: "live secret" },
+    ]);
 
     await admin.revokeAPIKey(api.id);
     await expect(liveClient.list()).rejects.toThrow("401");

@@ -6,16 +6,21 @@ defineProps<{ events: AuditEvent[] }>();
 function formatTimestamp(timestamp: string): string {
   return new Date(timestamp).toLocaleString();
 }
+
+function maskID(id: string): string {
+  if (id.length <= 4) return "***";
+  const edgeLength = id.length >= 7 ? 3 : 2;
+  return `${id.slice(0, edgeLength)}***${id.slice(-edgeLength)}`;
+}
 </script>
 
 <template>
   <section class="panel audit-panel">
-    <div class="section-heading">
+    <div class="page-heading">
       <div>
-        <p class="eyebrow">Retrieval activity</p>
-        <h2>Audit log</h2>
+        <h2>Retrieval audit</h2>
+        <p>Review secret access attempts and their recorded reasons.</p>
       </div>
-      <small>Latest {{ events.length }} of up to 200</small>
     </div>
 
     <div v-if="events.length" class="audit-table-wrap">
@@ -24,7 +29,7 @@ function formatTimestamp(timestamp: string): string {
           <tr>
             <th>Time</th>
             <th>Identity</th>
-            <th>Key</th>
+            <th>Secret</th>
             <th>Result</th>
             <th>Reason</th>
           </tr>
@@ -39,11 +44,11 @@ function formatTimestamp(timestamp: string): string {
             <td>
               <strong>{{ event.actor_name }}</strong>
               <small
-                ><code>{{ event.actor_id }}</code></small
+                ><code>{{ maskID(event.actor_id) }}</code></small
               >
             </td>
             <td>
-              <code>{{ event.secret_id }}</code>
+              <code>{{ maskID(event.secret_id) }}</code>
             </td>
             <td>
               <span

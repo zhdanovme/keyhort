@@ -11,8 +11,7 @@ const mocked = vi.hoisted(() => ({
   state: vi.fn(),
   audit: vi.fn(),
   createAPIKey: vi.fn(),
-  renameAPIKey: vi.fn(),
-  revokeAPIKey: vi.fn(),
+  setAPIKeyDisabled: vi.fn(),
   saveSecret: vi.fn(),
   deleteSecret: vi.fn(),
 }));
@@ -69,7 +68,11 @@ describe("Keyhort browser admin session", () => {
     expect(wrapper.get('[data-testid="master-key"]').text()).toBe(
       "keyhort-master1.private",
     );
-    expect(wrapper.text()).toContain("Vault revision 0");
+    expect(wrapper.text()).not.toContain("Vault revision");
+    expect(wrapper.get("header").text()).toContain("Vault unlocked");
+    expect(wrapper.get("header").text()).toContain("Refresh admin view");
+    expect(wrapper.get("header").text()).toContain("Change Vault");
+    expect(wrapper.get("header").text()).not.toContain("Direct to Vault");
     expect(mocked.connect).toHaveBeenCalledWith("http://vault:8080");
     expect(
       JSON.parse(window.localStorage.getItem("keyhort.vault-urls")!),
@@ -95,12 +98,12 @@ describe("Keyhort browser admin session", () => {
       "http://latest:8080",
     );
     const saved = wrapper.get('[data-testid="saved-vault-urls"]');
-    expect(saved.find("li").text()).toContain("http://latest:8080latest");
-    expect(saved.text()).toContain("http://older:8080");
+    const savedButtons = saved.findAll("button.saved-vault");
+    expect(savedButtons[0].find("code").text()).toBe("http://latest:8080");
+    expect(savedButtons[0].find("span").text()).toBe("latest");
+    expect(savedButtons[1].find("code").text()).toBe("http://older:8080");
 
-    const older = saved
-      .findAll("button")
-      .find((button) => button.text().includes("http://older:8080"));
+    const older = savedButtons[1];
     await older!.trigger("click");
     expect(wrapper.get('[data-testid="vault-url"]').element).toHaveProperty(
       "value",
@@ -150,14 +153,38 @@ describe("Keyhort browser admin session", () => {
     await wrapper.get("form").trigger("submit");
     await flushPromises();
     expect(wrapper.text()).toContain("Vault unlocked");
-    expect(wrapper.text()).toContain("Vault revision 0");
+    expect(wrapper.text()).not.toContain("Vault revision");
+    expect(wrapper.text()).toContain("Access matrix");
+    expect(wrapper.get(".matrix-stack").attributes("style")).toBeUndefined();
+    expect(wrapper.findAll(".admin-tab")).toHaveLength(2);
+    expect(wrapper.text()).not.toContain("Key management");
+    expect(wrapper.find(".matrix-api-create").exists()).toBe(false);
+    expect(wrapper.find('button[aria-label="New key"]').exists()).toBe(true);
+    expect(wrapper.find(".secret-create-row").exists()).toBe(true);
+    expect(wrapper.find(".secret-create-panel").exists()).toBe(false);
     expect(wrapper.text()).not.toContain("Master public identity");
     expect(wrapper.text()).not.toContain("public-key");
+    const auditPage = wrapper
+      .findAll("button")
+      .find((button) => button.text() === "Audit");
+    await auditPage!.trigger("click");
     expect(wrapper.get('[data-testid="audit-table"]').text()).toContain(
       "codex-client",
     );
     expect(wrapper.get('[data-testid="audit-table"]').text()).toContain(
       "run integration tests",
+    );
+    expect(wrapper.get('[data-testid="audit-table"]').text()).toContain(
+      "tes***key",
+    );
+    expect(wrapper.get('[data-testid="audit-table"]').text()).toContain(
+      "api***est",
+    );
+    expect(wrapper.get('[data-testid="audit-table"]').text()).not.toContain(
+      "api_test",
+    );
+    expect(wrapper.get('[data-testid="audit-table"]').text()).not.toContain(
+      "test_key",
     );
   });
 });

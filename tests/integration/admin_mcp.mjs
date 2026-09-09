@@ -85,7 +85,7 @@ try {
     throw new Error("admin MCP did not advertise full-authority risk");
   }
   const listed = await request("tools/list", {});
-  if (listed.tools.length !== 11)
+  if (listed.tools.length !== 12)
     throw new Error("admin MCP tool surface mismatch");
 
   const connected = await tool("admin_connect", { vault_url: vaultURL });
