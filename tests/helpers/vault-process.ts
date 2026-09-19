@@ -92,13 +92,8 @@ export class VaultProcess {
   private async waitUntilReady(): Promise<void> {
     const deadline = Date.now() + 10_000;
     while (Date.now() < deadline) {
-      if (this.child.exitCode !== null) {
-        if (this.stderr.includes("storage path is already owned"))
-          throw new Error(
-            "Vault exited during startup: storage path is already owned",
-          );
+      if (this.child.exitCode !== null)
         throw new Error(`Vault exited during startup (${this.child.exitCode})`);
-      }
       try {
         const response = await fetch(`${this.url}/v1/state`, {
           signal: AbortSignal.timeout(250),

@@ -315,7 +315,7 @@ flowchart TB
 | Admin session и full-state mutations      | [`packages/admin-core/src/session.ts`](../../packages/admin-core/src/session.ts)                      |
 | Agent HTTP/decrypt client                 | [`packages/client/src/client.ts`](../../packages/client/src/client.ts)                                |
 | Vault routing и authorization             | [`apps/vault/src/handler.ts`](../../apps/vault/src/handler.ts)                                        |
-| Vault persistence, leases и audit         | [`apps/vault/src/storage.ts`](../../apps/vault/src/storage.ts)                                        |
+| Vault persistence и audit                 | [`apps/vault/src/storage.ts`](../../apps/vault/src/storage.ts)                                        |
 | Browser UI orchestration                  | [`apps/admin-web/src/App.vue`](../../apps/admin-web/src/App.vue)                                      |
 | Admin MCP tools                           | [`apps/admin-mcp/src/tools.ts`](../../apps/admin-mcp/src/tools.ts)                                    |
 | Agent MCP tools                           | [`apps/client-mcp/src/server.ts`](../../apps/client-mcp/src/server.ts)                                |
@@ -331,8 +331,10 @@ flowchart TB
 - Конкурентное изменение возвращает `409`; admin обязан refresh-нуть state и явно
   повторить намерение, silent merge запрещён.
 - Snapshot пишется atomic replace + fsync; retrieval audit хранится отдельно.
-- Один Vault process владеет configured state/audit/master-public-key paths через
-  adjacent `*.keyhort-lock` leases.
+- Vault не гарантирует single-owner на configured state/audit/master-public-key paths:
+  lock/lease отсутствует. Несколько Vault process на одном path могут конкурентно
+  потерять чужую mutation (in-process revision compare, не CAS на уровне файла);
+  single-instance — ответственность оператора.
 - Для allowed retrieve audit append является precondition ответа. Ошибка audit даёт
   `503` без выдачи ciphertext.
 - Для нескольких secrets `inject-env` работает all-or-nothing: child стартует только

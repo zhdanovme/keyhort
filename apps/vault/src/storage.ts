@@ -3,7 +3,6 @@ export {
   AlreadyInitializedError,
   StateConflictError,
 } from "./storage/errors.js";
-export { StorageLease } from "./storage/lease.js";
 export {
   FileMasterKeyStore,
   MemoryMasterKeyStore,

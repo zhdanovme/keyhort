@@ -24,20 +24,25 @@ const fixture = new VaultSystemFixture();
 afterEach(() => fixture.cleanup());
 
 describe("production Vault system", () => {
-  it("[STORAGE-OWNERSHIP] rejects a second Vault on shared paths and releases on clean stop", async () => {
+  it("[STORAGE-OWNERSHIP] does not lock shared paths: a second Vault on the same directory starts independently", async () => {
     const directory = fixture.temporaryDirectory();
     const first = await fixture.startVault(directory);
 
-    await expect(VaultProcess.start(directory)).rejects.toThrow(
-      /storage path is already owned/,
-    );
-    await expect(fetch(`${first.url}/v1/state`)).resolves.toMatchObject({
-      status: 200,
-    });
+    const second = await VaultProcess.start(directory);
+    try {
+      await expect(fetch(`${first.url}/v1/state`)).resolves.toMatchObject({
+        status: 200,
+      });
+      await expect(fetch(`${second.url}/v1/state`)).resolves.toMatchObject({
+        status: 200,
+      });
+      for (const path of Object.values(first.paths))
+        expect(existsSync(`${path}.keyhort-lock`)).toBe(false);
+    } finally {
+      await second.stop();
+    }
 
     await first.stop();
-    for (const path of Object.values(first.paths))
-      expect(existsSync(`${path}.keyhort-lock`)).toBe(false);
     const replacement = await fixture.startVault(directory);
     await expect(fetch(`${replacement.url}/v1/state`)).resolves.toMatchObject({
       status: 200,

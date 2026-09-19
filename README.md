@@ -52,6 +52,12 @@ npm run vault
 For local use, the Vault listens on `http://127.0.0.1:8080` and stores encrypted
 state under `./data` by default.
 
+> [!WARNING]
+> Vault does not lock its storage path and does not detect a second instance
+> pointed at the same `./data`. Running two Vault processes against the same path is
+> the operator's responsibility to prevent (process supervisor, deploy tooling); Vault
+> itself may silently lose a concurrent write (including a `revoke`) between them.
+
 ### 2. Initialize with Browser Admin
 
 In another terminal:
@@ -170,6 +176,7 @@ without either value and then overwrites it according to the TOML mapping.
 | Master key or administrator host is compromised | Managed secrets and derived API credentials may be exposed.                                                                                          |
 | Child process is compromised                    | It can read, print, or exfiltrate values injected into it.                                                                                           |
 | Vault is actively hostile                       | It can deny service or replay old valid responses. Keyhort v1 does not guarantee freshness, availability, or honest audit after full Vault takeover. |
+| Two Vault processes share the same storage path | Not prevented or detected. Concurrent writes (state, revoke) may be silently lost; keep instances-per-path 1:1 operationally.                        |
 
 An audit event proves that the Vault delivered a ciphertext, not that the child
 process used the secret. Revoking a grant prevents future retrieval; it cannot erase

@@ -36,13 +36,16 @@ retrieval_events: timestamp, request_id, actor_id, actor_name, actor_trusted,
 Snapshot — один blob, заменяемый transaction/CAS. Retrieval log — отдельная
 append-only collection. Нормализованные secret/access tables не требуются.
 
-Ровно один Vault process владеет каждым настроенным state/audit/master path. До
-чтения storage и открытия listen socket процесс атомарно создаёт отдельный
-`*.keyhort-lock` lease для каждого path; пересечение хотя бы одного path с живым или
-непроверенным lease приводит к fail-closed startup. Clean `SIGINT`/`SIGTERM` удаляет
-только leases с собственным random token. После abrupt termination stale lease
-удаляется оператором только после подтверждения, что ни один Vault process больше не
-использует path; автоматическое угадывание stale owner запрещено.
+Vault не проверяет single-owner на configured state/audit/master path и не создаёт
+lock/lease файлы. Запуск нескольких Vault process с одним и тем же path — ошибка
+эксплуатации, которую Vault не детектирует и не предотвращает: concurrency-контроль
+`FileStore.replace` (revision compare) — исключительно in-process state, поэтому два
+процесса с независимыми snapshot в памяти могут конкурентно записать `state.json` и
+потерять чужую mutation без ошибки и без `409` (например, `revoke` API-ключа,
+выполненный в одном процессе, может быть молча отменён записью другого процесса,
+основанной на устаревшем snapshot). Гарантия single-instance-per-path — ответственность
+оператора (process supervisor, systemd/pid-файл вне Vault, orchestration-level
+exclusivity), а не Vault.
 
 ## 2. Request pipeline
 

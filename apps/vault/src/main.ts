@@ -3,12 +3,7 @@ import { createServer } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { parseBase64URL } from "@keyhort/admin-core";
 import { VaultHandler } from "./handler.js";
-import {
-  FileAudit,
-  FileMasterKeyStore,
-  FileStore,
-  StorageLease,
-} from "./storage.js";
+import { FileAudit, FileMasterKeyStore, FileStore } from "./storage.js";
 
 export function startVault(environment: NodeJS.ProcessEnv = process.env) {
   const listen = environment.KEYHORT_VAULT_LISTEN || ":8080";
@@ -18,60 +13,47 @@ export function startVault(environment: NodeJS.ProcessEnv = process.env) {
   const masterPublicKeyPath =
     environment.KEYHORT_VAULT_MASTER_PUBLIC_KEY_PATH ||
     "./data/master-public.key";
-  const lease = StorageLease.acquire([
-    statePath,
-    auditPath,
-    masterPublicKeyPath,
-  ]);
-  try {
-    const store = new FileStore(statePath);
-    const audit = new FileAudit(auditPath);
-    const masterKeys = new FileMasterKeyStore(masterPublicKeyPath);
-    const configured = environment.KEYHORT_MASTER_PUBLIC_KEY;
-    if (configured) {
-      const publicKey = parseBase64URL(configured);
-      if (publicKey.length !== 32)
-        throw new Error("invalid KEYHORT_MASTER_PUBLIC_KEY");
-      const current = masterKeys.get();
-      if (current && !timingSafeEqual(current, publicKey)) {
-        throw new Error(
-          "configured master public key differs from persisted vault identity",
-        );
-      }
-      if (!current) masterKeys.initialize(publicKey);
-    }
-    const handler = new VaultHandler({
-      masterKeys,
-      store,
-      audit,
-      allowedOrigins: splitList(
-        environment.KEYHORT_VAULT_CORS_ORIGINS ||
-          "http://127.0.0.1:5173,http://localhost:5173",
-      ),
-    });
-    const server = createServer((request, response) => {
-      handler.serve(request, response).catch((cause: unknown) => {
-        console.error("vault request failed", cause);
-        if (!response.headersSent) {
-          response.writeHead(500, { "Content-Type": "application/json" });
-          response.end(
-            `${JSON.stringify({ error: "internal server error" })}\n`,
-          );
-        } else response.destroy();
-      });
-    });
-    server.once("close", () => lease.release());
-    const target = parseListen(listen);
-    server.listen(target.port, target.host, () => {
-      console.log(
-        `keyhort vault listening address=${listen} initialized=${masterKeys.get() !== undefined}`,
+  const store = new FileStore(statePath);
+  const audit = new FileAudit(auditPath);
+  const masterKeys = new FileMasterKeyStore(masterPublicKeyPath);
+  const configured = environment.KEYHORT_MASTER_PUBLIC_KEY;
+  if (configured) {
+    const publicKey = parseBase64URL(configured);
+    if (publicKey.length !== 32)
+      throw new Error("invalid KEYHORT_MASTER_PUBLIC_KEY");
+    const current = masterKeys.get();
+    if (current && !timingSafeEqual(current, publicKey)) {
+      throw new Error(
+        "configured master public key differs from persisted vault identity",
       );
-    });
-    return server;
-  } catch (cause) {
-    lease.release();
-    throw cause;
+    }
+    if (!current) masterKeys.initialize(publicKey);
   }
+  const handler = new VaultHandler({
+    masterKeys,
+    store,
+    audit,
+    allowedOrigins: splitList(
+      environment.KEYHORT_VAULT_CORS_ORIGINS ||
+        "http://127.0.0.1:5173,http://localhost:5173",
+    ),
+  });
+  const server = createServer((request, response) => {
+    handler.serve(request, response).catch((cause: unknown) => {
+      console.error("vault request failed", cause);
+      if (!response.headersSent) {
+        response.writeHead(500, { "Content-Type": "application/json" });
+        response.end(`${JSON.stringify({ error: "internal server error" })}\n`);
+      } else response.destroy();
+    });
+  });
+  const target = parseListen(listen);
+  server.listen(target.port, target.host, () => {
+    console.log(
+      `keyhort vault listening address=${listen} initialized=${masterKeys.get() !== undefined}`,
+    );
+  });
+  return server;
 }
 
 function splitList(value: string): string[] {
